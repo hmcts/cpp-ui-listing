@@ -6,6 +6,7 @@ exports[`CreateListFilterComponent should render 1`] = `
   hasCpsAccessOnly="false"
   onSelectCourtCentre={[Function Function]}
   onSubmit={[Function Function]}
+  publicHolidays={[Function Array]}
 >
   <create-list-filter>
     <pdk-grid

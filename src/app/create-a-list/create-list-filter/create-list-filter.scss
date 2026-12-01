@@ -8,33 +8,14 @@ $module: 'create-list-filter';
     padding: 15px;
   }
 
+  .create-list-filter-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
   ::ng-deep select {
     height: 38px;
     width: 100%;
-  }
-
-  .width-50 {
-    width: 50%;
-  }
-
-  .width-100 {
-    width: 100%;
-  }
-
-  .table-container {
-    display: table;
-    width: 100%;
-    margin-left: -15px;
-  }
-
-  .table-item {
-    width: 50%;
-    display: table-cell;
-    vertical-align: bottom;
-    padding: 0 15px;
-
-    pdk-select {
-      width: 100%;
-    }
   }
 }

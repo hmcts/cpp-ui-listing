@@ -21,10 +21,9 @@
               }]"
             >
               <cpp-organisation-unit-autosuggest
-                #organisationUnit="ngModel"
                 name="organisationUnit"
                 ngModel
-                (ngModelChange)="handleOrganisationUnitChange($event);"
+                (ngModelChange)="handleOrganisationUnitChange($event)"
                 [filterBy]="filterOrganisationUnit"
                 required
               >
@@ -33,17 +32,18 @@
           </pdk-grid>
         </pdk-grid>
 
-        @if (organisationUnit.value?.oucodeL1Code === 'C') {
-        <pdk-grid container>
+        @if (organisationUnit()) { @let fixedDate = isFixedDate();
+        <pdk-grid container pdk-margin-bottom="6" class="create-list-filter-fields">
           <pdk-grid one-half>
-            <pdk-inset-text pdk-margin-top="0" pdk-padding-right="0" pdk-padding-bottom="0">
+            <pdk-inset-text pdk-margin="0" pdk-padding-right="0" pdk-padding-bottom="0">
+              @if (isCrownCourt()) {
               <pdk-form-field label="Fixed date or week commencing?" labelType="small">
-                <pdk-radio-group #dateType="ngModel" ngModel name="dateType" required>
+                <pdk-radio-group [(ngModel)]="dateType" name="dateType" required>
                   <pdk-radio-button value="FIXED">Fixed date</pdk-radio-button>
                   <pdk-radio-button value="WEEK_COMMENCING">Week commencing</pdk-radio-button>
                 </pdk-radio-group>
               </pdk-form-field>
-              @if (dateType.value === 'FIXED') {
+              } @if (fixedDate) {
               <pdk-form-field label="Filter list by date" labelType="small">
                 <pdk-date-input
                   ngModel
@@ -54,7 +54,7 @@
                   required
                 ></pdk-date-input>
               </pdk-form-field>
-              } @if (dateType.value === 'WEEK_COMMENCING') {
+              } @else if (isWeekCommencing()) {
               <pdk-form-field label="Filter list by date" labelType="small">
                 <pdk-date-picker-input
                   ngModel
@@ -72,30 +72,18 @@
               }
             </pdk-inset-text>
           </pdk-grid>
-        </pdk-grid>
-        } @if (organisationUnit.value?.oucodeL1Code === 'B') {
-        <pdk-grid container pdk-margin-bottom="6">
+          @if (fixedDate) {
           <pdk-grid one-half>
-            <pdk-inset-text pdk-margin="0" pdk-padding-right="0" pdk-padding-bottom="0">
-              <pdk-form-field label="Filter list by date" labelType="small">
-                <pdk-date-input
-                  ngModel
-                  align="left"
-                  name="date"
-                  futureDate
-                  picker
-                  required
-                ></pdk-date-input>
-              </pdk-form-field>
-            </pdk-inset-text>
-          </pdk-grid>
-          <pdk-grid one-half>
-            @if (courtroomOptions.length > 0) {
-            <pdk-form-field label="Courtroom" labelType="small" pdk-margin-vertical="3">
-              <pdk-select [name]="'courtroomId'" ngModel [options]="courtroomOptions"> </pdk-select>
+            <pdk-form-field label="Courtroom" labelType="small" pdk-margin-bottom="0">
+              <pdk-select
+                name="courtroomId"
+                [(ngModel)]="courtroomId"
+                [options]="courtroomOptions()"
+              >
+              </pdk-select>
             </pdk-form-field>
-            }
           </pdk-grid>
+          }
         </pdk-grid>
         }
 
