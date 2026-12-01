@@ -45,6 +45,8 @@ const fixedDate = ({ isWeekCommencing }: ListActionsContext) => !isWeekCommencin
 const weekCommencing = ({ isWeekCommencing }: ListActionsContext) => isWeekCommencing;
 const fixedDateAllCourtrooms = (context: ListActionsContext) =>
   fixedDate(context) && allCourtrooms(context);
+const fixedDateCourtroom = (context: ListActionsContext) =>
+  fixedDate(context) && courtroom(context);
 const hasStatus = (listType: CourtListType, { statuses }: ListActionsContext) =>
   statuses.some(status => status.listType === listType);
 
@@ -116,6 +118,11 @@ const CROWN_RULES: CourtRules = {
       when: fixedDate,
       action: { listType: CourtListType.ALPHABETICAL, label: 'Alphabetical list' }
     },
+    {
+      when: fixedDateCourtroom,
+      action: { listType: CourtListType.USHERS_CROWN, label: "Ushers' list" }
+    },
+    { when: fixedDateCourtroom, action: { listType: CourtListType.JUDGE, label: "Judge's list" } },
     { when: weekCommencing, action: { listType: CourtListType.WARN, label: 'Advance list' } },
     { when: weekCommencing, action: { listType: CourtListType.FIRM, label: 'Firm list' } }
   ]

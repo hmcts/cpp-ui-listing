@@ -76,10 +76,24 @@ describe('getListActions', () => {
       expect(labels({ isCrownCourt: true, courtroomSelected: true }).publish).toEqual([]);
     });
 
-    it('should keep the daily and alphabetical downloads when a courtroom is selected', () => {
+    it('should add the ushers and judge lists for a selected courtroom', () => {
       expect(labels({ isCrownCourt: true, courtroomSelected: true }).downloads).toEqual([
         'Daily list',
-        'Alphabetical list'
+        'Alphabetical list',
+        "Ushers' list",
+        "Judge's list"
+      ]);
+    });
+
+    it('should download the ushers and judge lists for the selected courtroom only', () => {
+      const { publish, downloads } = getListActions(
+        context({ isCrownCourt: true, courtroomSelected: true })
+      );
+
+      expect(publish).toEqual([]);
+      expect(downloads.slice(2).map(({ listType }) => listType)).toEqual([
+        CourtListType.USHERS_CROWN,
+        CourtListType.JUDGE
       ]);
     });
 
