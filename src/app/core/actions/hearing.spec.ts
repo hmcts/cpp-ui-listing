@@ -10,8 +10,6 @@ import {
   CourtRestrictionAction,
   CourtRestrictionSuccessAction,
   downloadPrisonListAction,
-  GetPublishListStatusAction,
-  GetPublishListStatusSuccessAction,
   ListUnallocatedHearingsAction,
   ListUnallocatedHearingsSuccessAction,
   ListUnscheduledHearingsAction,
@@ -23,8 +21,6 @@ import {
   SequenceHearingAction,
   SequenceHearingSuccessAction,
   setEditAllocationError,
-  SetPublishListStatusAction,
-  SetPublishListStatusSuccessAction,
   TypeOfListAction,
   TypeOfListActionSuccess
 } from './hearing';
@@ -34,7 +30,6 @@ import {
   HearingSchedule,
   HearingWithSelectedCourtCentre,
   PaginatedHearings,
-  PublishCourtListType,
   UnallocatedHearings
 } from '../model/hearing';
 import { editAllocationError } from '../../../mock-data/test-fixtures';
@@ -348,91 +343,6 @@ describe('hearing actions', () => {
       payload: {
         hearings: [hearingOne]
       }
-    });
-  });
-
-  it('Should create a GetPublishListStatusAction action ', () => {
-    const payload = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListTypes: PublishCourtListType.Draft,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'a new status',
-      failureMessage: '',
-      weekCommencing: true,
-      publishDate: '12-12-2022'
-    };
-    const action = new GetPublishListStatusAction(payload);
-    expect({ ...action }).toEqual({
-      type: HearingActions.GET_PUBLISH_LIST_STATUS_ACTION,
-      payload
-    });
-  });
-
-  it('Should create a GetPublishListStatusSuccessAction action ', () => {
-    const warnStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Warn,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-    const firmStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Firm,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-    const finalStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Final,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-
-    const draftStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Final,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-    const payload = [warnStatus, firmStatus, finalStatus, draftStatus];
-    const action = new GetPublishListStatusSuccessAction(payload);
-    expect({ ...action }).toEqual({
-      type: HearingActions.GET_PUBLISH_LIST_STATUS_SUCCESS_ACTION,
-      payload
-    });
-  });
-
-  it('Should create a SetPublishListStatusAction action ', () => {
-    const payload = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListTypes: PublishCourtListType.Draft,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'a new status',
-      failureMessage: ''
-    };
-    const action = new SetPublishListStatusAction(payload);
-    expect({ ...action }).toEqual({
-      type: HearingActions.SET_PUBLISH_LIST_STATUS_ACTION,
-      payload
-    });
-  });
-
-  it('Should create a SetPublishListStatusSuccessAction action ', () => {
-    const payload = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListTypes: PublishCourtListType.Draft,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'a new status',
-      failureMessage: ''
-    };
-    const action = new SetPublishListStatusSuccessAction(payload);
-    expect({ ...action }).toEqual({
-      type: HearingActions.SET_PUBLISH_LIST_STATUS_SUCCESS_ACTION,
-      payload
     });
   });
 

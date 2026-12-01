@@ -1,5 +1,5 @@
 import { PublishStatusTitlePipe } from '../publish-status-title.pipe';
-import { MagsPublishStatus } from '../../models/mags-publish-list.dto';
+import { PublishOutcome } from '../../models/publish-list.dto';
 
 describe('PublishStatusTitlePipe', () => {
   let pipe: PublishStatusTitlePipe;
@@ -19,8 +19,8 @@ describe('PublishStatusTitlePipe', () => {
   it('should return "Request sent successfully" for REQUESTED/REQUESTED and not timed out', () => {
     expect(
       pipe.transform({
-        publishStatus: MagsPublishStatus.REQUESTED,
-        downloadStatus: MagsPublishStatus.REQUESTED,
+        publishStatus: PublishOutcome.REQUESTED,
+        downloadStatus: PublishOutcome.REQUESTED,
         requestTimedOut: false
       })
     ).toBe('Request sent successfully');
@@ -29,8 +29,8 @@ describe('PublishStatusTitlePipe', () => {
   it('should return "Your request is being processed" for REQUESTED/REQUESTED when requestTimedOut true', () => {
     expect(
       pipe.transform({
-        publishStatus: MagsPublishStatus.REQUESTED,
-        downloadStatus: MagsPublishStatus.REQUESTED,
+        publishStatus: PublishOutcome.REQUESTED,
+        downloadStatus: PublishOutcome.REQUESTED,
         requestTimedOut: true
       })
     ).toBe('Your request is being processed');
@@ -39,8 +39,8 @@ describe('PublishStatusTitlePipe', () => {
   it('should return "Publish successful" for SUCCESSFUL/SUCCESSFUL', () => {
     expect(
       pipe.transform({
-        publishStatus: MagsPublishStatus.SUCCESSFUL,
-        downloadStatus: MagsPublishStatus.SUCCESSFUL
+        publishStatus: PublishOutcome.SUCCESSFUL,
+        downloadStatus: PublishOutcome.SUCCESSFUL
       })
     ).toBe('Publish successful');
   });
@@ -48,8 +48,8 @@ describe('PublishStatusTitlePipe', () => {
   it('should return "Publish failed and PDF generated" for FAILED/SUCCESSFUL', () => {
     expect(
       pipe.transform({
-        publishStatus: MagsPublishStatus.FAILED,
-        downloadStatus: MagsPublishStatus.SUCCESSFUL
+        publishStatus: PublishOutcome.FAILED,
+        downloadStatus: PublishOutcome.SUCCESSFUL
       })
     ).toBe('Publish failed and PDF generated');
   });
@@ -57,8 +57,8 @@ describe('PublishStatusTitlePipe', () => {
   it('should return "Publish successful and PDF not generated" for SUCCESSFUL/FAILED', () => {
     expect(
       pipe.transform({
-        publishStatus: MagsPublishStatus.SUCCESSFUL,
-        downloadStatus: MagsPublishStatus.FAILED
+        publishStatus: PublishOutcome.SUCCESSFUL,
+        downloadStatus: PublishOutcome.FAILED
       })
     ).toBe('Publish successful and PDF not generated');
   });
@@ -66,8 +66,8 @@ describe('PublishStatusTitlePipe', () => {
   it('should return "Publish unsuccessful and PDF not generated" for FAILED/FAILED', () => {
     expect(
       pipe.transform({
-        publishStatus: MagsPublishStatus.FAILED,
-        downloadStatus: MagsPublishStatus.FAILED
+        publishStatus: PublishOutcome.FAILED,
+        downloadStatus: PublishOutcome.FAILED
       })
     ).toBe('Publish unsuccessful and PDF not generated');
   });
@@ -75,8 +75,8 @@ describe('PublishStatusTitlePipe', () => {
   it('should return "Publish request is still being processed" when requestTimedOut and publish REQUESTED and download not REQUESTED', () => {
     expect(
       pipe.transform({
-        publishStatus: MagsPublishStatus.REQUESTED,
-        downloadStatus: MagsPublishStatus.SUCCESSFUL,
+        publishStatus: PublishOutcome.REQUESTED,
+        downloadStatus: PublishOutcome.SUCCESSFUL,
         requestTimedOut: true
       })
     ).toBe('Publish request is still being processed');
@@ -85,8 +85,8 @@ describe('PublishStatusTitlePipe', () => {
   it('should return "PDF generation is still being processed" when requestTimedOut and download REQUESTED and publish not REQUESTED', () => {
     expect(
       pipe.transform({
-        publishStatus: MagsPublishStatus.SUCCESSFUL,
-        downloadStatus: MagsPublishStatus.REQUESTED,
+        publishStatus: PublishOutcome.SUCCESSFUL,
+        downloadStatus: PublishOutcome.REQUESTED,
         requestTimedOut: true
       })
     ).toBe('PDF generation is still being processed');
@@ -95,8 +95,8 @@ describe('PublishStatusTitlePipe', () => {
   it('should return "Your request is being processed" for other combinations', () => {
     expect(
       pipe.transform({
-        publishStatus: MagsPublishStatus.REQUESTED,
-        downloadStatus: MagsPublishStatus.SUCCESSFUL
+        publishStatus: PublishOutcome.REQUESTED,
+        downloadStatus: PublishOutcome.SUCCESSFUL
       })
     ).toBe('Your request is being processed');
   });

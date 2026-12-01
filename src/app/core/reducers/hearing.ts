@@ -1,5 +1,3 @@
-import baseMoment from 'moment';
-import { extendMoment } from 'moment-range';
 import {
   HearingAction,
   setCaseNotes,
@@ -9,19 +7,10 @@ import {
 import * as HearingActions from '../actions/hearing';
 import { TypeOfListSummary } from '../../unscheduled-listings/unscheduled-listings.interfaces';
 import { Hearing, LastAllocatedHearing, SequenceDay, SequenceHearing } from '../model';
-import {
-  HearingSchedule,
-  PaginatedHearings,
-  PublishCourtListType,
-  PublishStatus
-} from '../model/hearing';
+import { HearingSchedule, PaginatedHearings } from '../model/hearing';
 import { createReducer, on } from '@ngrx/store';
 import { CaseNote } from '../../allocate-hearing/allocate-hearing.interfaces';
 import { ValidationError } from '@cpp/pdk';
-
-// we cast as any because there is a problem with Es6 moment range
-// see https://github.com/rotaready/moment-range/issues/263 for more details
-const moment = extendMoment(baseMoment as any);
 
 export type CaseNotesMap = Record<string, CaseNote[]>;
 
@@ -36,7 +25,6 @@ export interface HearingState {
   restrictListExpanded: { [id: string]: boolean };
   available: Hearing[];
   weekcommencingHearing: PaginatedHearings;
-  publishCourtListStatuses: PublishStatus[];
   scheduledHearingForAllocation: Hearing;
   hearingSchedule: HearingSchedule;
   caseNotes?: Record<string, CaseNotesMap>;
@@ -54,7 +42,6 @@ const initialState: HearingState = {
   restrictListExpanded: null,
   available: null,
   weekcommencingHearing: null,
-  publishCourtListStatuses: null,
   scheduledHearingForAllocation: null,
   hearingSchedule: null,
   hearingCourtList: null,
@@ -268,28 +255,6 @@ export function hearingLegacyReducer(
         restrictedHearing
       };
 
-    case HearingActions.GET_PUBLISH_LIST_STATUS_SUCCESS_ACTION:
-      return {
-        ...state,
-        publishCourtListStatuses: action.payload
-      };
-    case HearingActions.SET_PUBLISH_LIST_STATUS_SUCCESS_ACTION:
-      const listType = action.payload.publishCourtListType;
-      const lastUpdated = moment().utc().format();
-      const optomisticStatus = {
-        ...action.payload,
-        publishCourtListType: <PublishCourtListType>listType,
-        lastUpdated
-      };
-
-      const publishCourtListStatuses = [
-        ...state.publishCourtListStatuses.filter(s => s.publishCourtListType !== listType),
-        optomisticStatus
-      ];
-      return {
-        ...state,
-        publishCourtListStatuses
-      };
     case HearingActions.SCHEDULED_ALLOCATE_HEARING_ACTION:
       return {
         ...state,

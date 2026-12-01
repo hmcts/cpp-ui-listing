@@ -8,7 +8,6 @@ import {
   HearingWithSelectedCourtCentre,
   JudiciaryAssignmentSource,
   PaginatedHearings,
-  PublishStatus,
   SequenceHearing
 } from '../model/hearing';
 import {
@@ -19,7 +18,6 @@ import {
 import { TypeOfListSummary } from '../../unscheduled-listings/unscheduled-listings.interfaces';
 import { CaseNotesMap } from '../reducers';
 import { ValidationError } from '@cpp/pdk';
-import { DownloadListRequest } from '../../create-a-list/models/mags-publish-list.dto';
 
 export const LIST_UNALLOCATED_HEARINGS = 'LIST_UNALLOCATED_HEARINGS';
 export const LIST_UNALLOCATED_HEARINGS_SUCCESS = 'LIST_UNALLOCATED_HEARINGS_SUCCESS';
@@ -70,9 +68,6 @@ export const CHANGE_JUDICIARY_FOR_HEARINGS_ACTION = 'CHANGE_JUDICIARY_FOR_HEARIN
 export const CHANGE_JUDICIARY_FOR_HEARINGS_SUCCESS_ACTION =
   'CHANGE_JUDICIARY_FOR_HEARINGS_SUCCESS_ACTION';
 
-export const DOWNLOAD_LIST_ACTION = 'DOWNLOAD_LIST_ACTION';
-export const DOWNLOAD_LIST_SUCCESS_ACTION = 'DOWNLOAD_LIST_SUCCESS_ACTION';
-
 export const COURT_RESTRICTION_ACTION = 'COURT_RESTRICTION_ACTION';
 export const COURT_RESTRICTION_SUCCESS_ACTION = 'COURT_RESTRICTION_SUCCESS_ACTION';
 export const COURT_RESTRICTION_EXPAND_ACTION = 'COURT_RESTRICTION_EXPAND_ACTION';
@@ -80,10 +75,6 @@ export const COURT_RESTRICTION_EXPAND_ACTION = 'COURT_RESTRICTION_EXPAND_ACTION'
 export const EXTEND_HEARING_FOR_HEARING = 'EXTEND_HEARING_FOR_HEARING';
 export const EXTEND_HEARING_FOR_HEARING_SUCCESS = 'EXTEND_HEARING_FOR_HEARING_SUCCESS';
 
-export const GET_PUBLISH_LIST_STATUS_ACTION = 'GET_PUBLISH_LIST_STATUS_ACTION';
-export const GET_PUBLISH_LIST_STATUS_SUCCESS_ACTION = 'GET_PUBLISH_LIST_STATUS_SUCCESS_ACTION';
-export const SET_PUBLISH_LIST_STATUS_ACTION = 'SET_PUBLISH_LIST_STATUS_ACTION';
-export const SET_PUBLISH_LIST_STATUS_SUCCESS_ACTION = 'SET_PUBLISH_LIST_STATUS_SUCCESS_ACTION';
 export const SCHEDULED_ALLOCATE_HEARING_ACTION = 'SCHEDULED_ALLOCATE_HEARING_ACTION';
 export const CLEAR_HEARING_SLOTS = 'CLEAR_HEARING_SLOTS';
 
@@ -275,18 +266,6 @@ export class ChangeJudicaryForHearingsSuccessAction implements Action {
   ) {}
 }
 
-export class DownloadListAction implements Action {
-  readonly type = DOWNLOAD_LIST_ACTION;
-
-  constructor(public payload: { options: DownloadListRequest }) {}
-}
-
-export class DownloadListSuccessAction implements Action {
-  readonly type = DOWNLOAD_LIST_SUCCESS_ACTION;
-
-  constructor() {}
-}
-
 export class CourtRestrictionAction implements Action {
   readonly type = COURT_RESTRICTION_ACTION;
 
@@ -348,26 +327,6 @@ export class ExtendHearingForHearingSuccessAction implements Action {
   constructor(public payload: Hearing) {}
 }
 
-export class GetPublishListStatusAction implements Action {
-  readonly type = GET_PUBLISH_LIST_STATUS_ACTION;
-  constructor(public payload: PublishStatus) {}
-}
-
-export class GetPublishListStatusSuccessAction implements Action {
-  readonly type = GET_PUBLISH_LIST_STATUS_SUCCESS_ACTION;
-  constructor(public payload: PublishStatus[]) {}
-}
-
-export class SetPublishListStatusAction implements Action {
-  readonly type = SET_PUBLISH_LIST_STATUS_ACTION;
-  constructor(public payload: PublishStatus) {}
-}
-
-export class SetPublishListStatusSuccessAction implements Action {
-  readonly type = SET_PUBLISH_LIST_STATUS_SUCCESS_ACTION;
-  constructor(public payload: PublishStatus) {}
-}
-
 export class UpdateAdjournedHearingJudiciaryAction implements Action {
   readonly type = UPDATE_ADJOURNED_HEARING_JUDICIARY;
 
@@ -401,15 +360,6 @@ export const setHearingToEditAllocation = createAction(
   props<{ hearingToEditAllocation: Hearing }>()
 );
 
-export const downloadUpcomingHearingsAction = createAction(
-  'DOWNLOAD_UPCOMING_HEARINGS',
-  props<{ options: SelectedFilterOptions }>()
-);
-
-export const downloadUpcomingHearingsSuccessAction = createAction(
-  'DOWNLOAD_UPCOMING_HEARINGS_SUCCESS'
-);
-
 export type HearingAction =
   | ListUnallocatedHearingsAction
   | ListUnallocatedHearingsSuccessAction
@@ -433,7 +383,6 @@ export type HearingAction =
   | SequenceHearingSuccessAction
   | ChangeJudicaryForHearingsAction
   | ChangeJudicaryForHearingsSuccessAction
-  | DownloadListAction
   | CourtRestrictionAction
   | CourtRestrictionSuccessAction
   | CourtRestrictionExpandAction
@@ -445,10 +394,6 @@ export type HearingAction =
   | WeekCommencingHearingSearchAction
   | WeekCommencingHearingSearchSuccessAction
   | ListUnallocatedFixedAndWeekCommencingHearings
-  | GetPublishListStatusAction
-  | GetPublishListStatusSuccessAction
-  | SetPublishListStatusAction
-  | SetPublishListStatusSuccessAction
   | ScheduledAllocateHearingAction
   | AllocateHearingMagsAction
   | AllocateHearingMagsSuccessAction

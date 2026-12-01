@@ -12,10 +12,6 @@ import {
   BailStatus,
   JurisdictionType
 } from '../../model';
-import {
-  CourtListType,
-  DownloadListRequest
-} from '../../../create-a-list/models/mags-publish-list.dto';
 
 export const courtCentreId = '72650f14-08a5-4ab3-9888-09fbe869359a';
 
@@ -423,14 +419,6 @@ export const mockFilterOptionsForTests = {
   authorityId,
   hearingTypeId,
   jurisdictionType
-};
-
-export const mockFilterOptionsForDownloadList: DownloadListRequest = {
-  courtCentreId: 'd9bff7d8-6168-4163-ad77-3b98d61de174',
-  startDate: '2000-10-10',
-  endDate: '2000-10-10',
-  courtRoomId: '4f901e1c-bcee-40c1-b400-60f14d92d2f0',
-  courtListType: CourtListType.PUBLIC
 };
 
 export const mockFilterOptionsForDownloadPrisonList = {

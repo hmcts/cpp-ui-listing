@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { MagsPublishStatus } from '../models/mags-publish-list.dto';
+import { PublishOutcome } from '../models/publish-list.dto';
 
 export interface PublishStatusPanelConfig {
   icon: 'tick' | 'warn';
@@ -7,8 +7,8 @@ export interface PublishStatusPanelConfig {
 }
 
 interface PublishStatusPanelConfigInput {
-  publishStatus: MagsPublishStatus;
-  downloadStatus: MagsPublishStatus;
+  publishStatus: PublishOutcome;
+  downloadStatus: PublishOutcome;
   requestTimedOut?: boolean;
 }
 
@@ -24,11 +24,11 @@ export class PublishStatusPanelConfigPipe implements PipeTransform {
     }
     const { publishStatus, downloadStatus, requestTimedOut } = value;
     const isFailedWithPdf =
-      publishStatus === MagsPublishStatus.FAILED && downloadStatus === MagsPublishStatus.SUCCESSFUL;
+      publishStatus === PublishOutcome.FAILED && downloadStatus === PublishOutcome.SUCCESSFUL;
     const isSuccessWithoutPdf =
-      publishStatus === MagsPublishStatus.SUCCESSFUL && downloadStatus === MagsPublishStatus.FAILED;
+      publishStatus === PublishOutcome.SUCCESSFUL && downloadStatus === PublishOutcome.FAILED;
     const isBothFailed =
-      publishStatus === MagsPublishStatus.FAILED && downloadStatus === MagsPublishStatus.FAILED;
+      publishStatus === PublishOutcome.FAILED && downloadStatus === PublishOutcome.FAILED;
     if (isFailedWithPdf || isSuccessWithoutPdf || isBothFailed) {
       return this.warnConfig;
     }

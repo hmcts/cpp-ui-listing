@@ -49,8 +49,7 @@ describe('AllocateHearingContainer', () => {
     available: null,
     scheduledHearingForAllocation: null,
     hearingSchedule: null,
-    weekcommencingHearing: null,
-    publishCourtListStatuses: null
+    weekcommencingHearing: null
   } as HearingState;
   const courtCentreName = 'Court centre name';
   const courtCentre: CourtCentre = {

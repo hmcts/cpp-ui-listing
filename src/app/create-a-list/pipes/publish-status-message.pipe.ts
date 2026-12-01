@@ -1,15 +1,19 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { CourtListType, MagsPublishStatus } from '../models/mags-publish-list.dto';
+import { CourtListType, PublishOutcome } from '../models/publish-list.dto';
 
 const LIST_TYPE_DISPLAY_MAP: Partial<Record<CourtListType, string>> = {
   [CourtListType.STANDARD]: 'Standard list',
-  [CourtListType.ONLINE_PUBLIC]: 'Online public list'
+  [CourtListType.ONLINE_PUBLIC]: 'Online public list',
+  [CourtListType.DRAFT]: 'Draft list',
+  [CourtListType.FINAL]: 'Final list',
+  [CourtListType.WARN]: 'Advance list',
+  [CourtListType.FIRM]: 'Firm list'
 };
 
 interface PublishStatusMessageInput {
   listType: CourtListType;
-  publishStatus: MagsPublishStatus;
-  downloadStatus: MagsPublishStatus;
+  publishStatus: PublishOutcome;
+  downloadStatus: PublishOutcome;
   requestTimedOut?: boolean;
 }
 
@@ -23,44 +27,38 @@ export class PublishStatusMessagePipe implements PipeTransform {
     const listTypeDisplay = LIST_TYPE_DISPLAY_MAP[listType] ?? listType;
 
     if (
-      publishStatus === MagsPublishStatus.REQUESTED &&
-      downloadStatus === MagsPublishStatus.REQUESTED &&
+      publishStatus === PublishOutcome.REQUESTED &&
+      downloadStatus === PublishOutcome.REQUESTED &&
       !requestTimedOut
     ) {
       return `Request to publish ${listTypeDisplay} has been sent. Check back or wait to view status.`;
     }
     if (
-      publishStatus === MagsPublishStatus.SUCCESSFUL &&
-      downloadStatus === MagsPublishStatus.SUCCESSFUL
+      publishStatus === PublishOutcome.SUCCESSFUL &&
+      downloadStatus === PublishOutcome.SUCCESSFUL
     ) {
       return `${listTypeDisplay} has been published and ready for download.`;
     }
-    if (
-      publishStatus === MagsPublishStatus.FAILED &&
-      downloadStatus === MagsPublishStatus.SUCCESSFUL
-    ) {
+    if (publishStatus === PublishOutcome.FAILED && downloadStatus === PublishOutcome.SUCCESSFUL) {
       return `${listTypeDisplay} has not been published. PDF has been generated and available for download.`;
     }
-    if (
-      publishStatus === MagsPublishStatus.SUCCESSFUL &&
-      downloadStatus === MagsPublishStatus.FAILED
-    ) {
+    if (publishStatus === PublishOutcome.SUCCESSFUL && downloadStatus === PublishOutcome.FAILED) {
       return `${listTypeDisplay} has been published. PDF has not been generated.`;
     }
-    if (publishStatus === MagsPublishStatus.FAILED && downloadStatus === MagsPublishStatus.FAILED) {
+    if (publishStatus === PublishOutcome.FAILED && downloadStatus === PublishOutcome.FAILED) {
       return `${listTypeDisplay} has not been published. PDF has not been generated.`;
     }
     if (
       requestTimedOut &&
-      publishStatus === MagsPublishStatus.REQUESTED &&
-      downloadStatus !== MagsPublishStatus.REQUESTED
+      publishStatus === PublishOutcome.REQUESTED &&
+      downloadStatus !== PublishOutcome.REQUESTED
     ) {
       return `Check back to view ${listTypeDisplay}'s publish status`;
     }
     if (
       requestTimedOut &&
-      downloadStatus === MagsPublishStatus.REQUESTED &&
-      publishStatus !== MagsPublishStatus.REQUESTED
+      downloadStatus === PublishOutcome.REQUESTED &&
+      publishStatus !== PublishOutcome.REQUESTED
     ) {
       return `Check back to view ${listTypeDisplay}'s PDF generation status`;
     }

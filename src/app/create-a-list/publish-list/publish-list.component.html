@@ -1,0 +1,35 @@
+<h2 pdk-typography="heading-medium">Publish a list</h2>
+@let publishPermission = permission();
+@let publishItems = items();
+<ng-container *cppUserHasPermission="publishPermission; required: false">
+  @if (!hasDownload()) {
+    <p>No lists have been published for this date yet</p>
+  } @else {
+    <ul pdk-list>
+      @for (item of publishItems; track item.action.listType) {
+        @if (item.status?.fileId) {
+          <li
+            publish-download-link
+            [fileId]="item.status.fileId"
+            [timestamp]="item.timestamp"
+            [label]="item.action.name"
+            (download)="downloadPublished.emit({ listType: item.action.listType, fileId: $event })"
+          ></li>
+        }
+      }
+    </ul>
+  }
+</ng-container>
+
+<ul pdk-list *cppUserHasPermission="publishPermission">
+  @for (item of publishItems; track item.action.listType) {
+    <li
+      publish-list-item
+      [label]="item.action.label"
+      [name]="item.action.name"
+      [status]="item.status"
+      (publish)="publish.emit(item.action.listType)"
+      (download)="downloadPublished.emit({ listType: item.action.listType, fileId: $event })"
+    ></li>
+  }
+</ul>

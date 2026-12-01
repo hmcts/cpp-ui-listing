@@ -17,8 +17,7 @@ import {
   HearingsGroupedByDateAndRoom,
   HearingsGroupedByJudiciaryAndRoom,
   Hearing,
-  UnallocatedHearings,
-  PublishCourtListType
+  UnallocatedHearings
 } from '../core/model/hearing';
 import { CreateAListContainer } from './create-a-list.container';
 import { Title } from '@angular/platform-browser';
@@ -31,9 +30,10 @@ import { CourtRestrictionEventType } from '../core/model/court-restriction';
 import moment from 'moment';
 import { cloneDeep } from 'lodash-es';
 import { provideMockActions } from '@ngrx/effects/testing';
-import { BsModalService } from 'ngx-bootstrap/modal';
 import { CourtListPublishService } from '../core/services/court-list-publish/court-list-publish.service';
-import { CourtListType, MagsPublishStatus } from './models/mags-publish-list.dto';
+import { CourtListType, PublishOutcome } from './models/publish-list.dto';
+import { ListingService } from '../core/services';
+import FileSaver from 'file-saver';
 
 const onHearingSelectedMock = jest.fn();
 
@@ -70,10 +70,14 @@ describe('CreateAListContainer', () => {
     restrictedHearing: null,
     restrictListExpanded: null,
     weekcommencingHearing: null,
-    publishCourtListStatuses: null,
     scheduledHearingForAllocation: null,
     hearingSchedule: null
   } as HearingState;
+  const liverpoolCrownCourt = {
+    id: '9b583616-049b-30f9-a14f-028a53b7cfe8',
+    courtRooms: [{ id: 'e7721a38-546d-4b56-9992-ebdd772a561b', name: 'Courtroom 3-1' }]
+  } as CourtCentre;
+
   const refefenceDataState = {
     applicationTypes: [],
     hearingTypes: [],
@@ -142,7 +146,6 @@ describe('CreateAListContainer', () => {
         { provide: Router, useValue: { navigate: navigateSpy } },
         { provide: AppConfigService, useValue: { getBaseUrl: getBaseUrlSpy } },
         { provide: 'Window', useFactory: () => windowMock },
-        BsModalService,
         {
           provide: CourtListPublishService,
           useValue: {
@@ -151,15 +154,20 @@ describe('CreateAListContainer', () => {
               of({
                 courtListId: 'court-1',
                 courtCentreId: 'centre-1',
-                publishStatus: MagsPublishStatus.SUCCESSFUL,
-                fileStatus: MagsPublishStatus.SUCCESSFUL,
+                publishStatus: PublishOutcome.SUCCESSFUL,
+                fileStatus: PublishOutcome.SUCCESSFUL,
                 lastUpdated: '2026-01-01T00:00:00Z',
                 courtListType: CourtListType.STANDARD,
                 fileName: '',
                 publishDate: '2026-01-01'
               })
-            )
+            ),
+            downloadCourtList: jest.fn().mockReturnValue(of(new Blob()))
           }
+        },
+        {
+          provide: ListingService,
+          useValue: { downloadUpcomingHearings: jest.fn().mockReturnValue(of(new Blob())) }
         }
       ],
       teardown: { destroyAfterEach: false }
@@ -181,7 +189,7 @@ describe('CreateAListContainer', () => {
     it('should call selectors to initialise the data', () => {
       expect(selectSpy).toHaveBeenCalledWith(getCourtCentres);
       expect(selectSpy).toHaveBeenCalledWith(getReferenceDataHearingTypes);
-      expect(selectSpy).toBeCalledTimes(11);
+      expect(selectSpy).toBeCalledTimes(10);
       expect(component.courtCentres).toEqual(courtCentresMock);
     });
 
@@ -397,6 +405,10 @@ describe('CreateAListContainer', () => {
   });
 
   describe('Week Commencing Tests', () => {
+    beforeEach(() => {
+      component.selectedCourtCentre = liverpoolCrownCourt;
+    });
+
     const validHearinWithWeekCommencing = {
       ...validHearingMock1,
       weekCommencingStartDate: '2018-10-05'
@@ -482,6 +494,25 @@ describe('CreateAListContainer', () => {
       fixture.detectChanges();
     });
 
+    it('should clear hearings from a previous search when submitting a new one', () => {
+      component.hearingsByDateAndRoom = [{ date: '2019-11-04' } as HearingsGroupedByDateAndRoom];
+      component.weekHearingsByDateAndRoom = [
+        { date: '2019-11-04' } as HearingsGroupedByDateAndRoom
+      ];
+
+      component.filterSubmit({
+        courtCentreId: '1234',
+        courtRoomId: '',
+        startDate: '2019-11-11',
+        endDate: '2019-11-11',
+        isCrownCourt: true,
+        courtCentre: 'Liverpool Crown'
+      });
+
+      expect(component.hearingsByDateAndRoom).toEqual([]);
+      expect(component.weekHearingsByDateAndRoom).toEqual([]);
+    });
+
     it('should submit the correct values if week commencing selected', () => {
       const selectedOptions = {
         courtCentreId: '1234',
@@ -500,32 +531,10 @@ describe('CreateAListContainer', () => {
         new SearchAllocatedHearingsByDateRangeAction({ options: { ...selectedOptions } })
       );
     });
-
-    it('should show ADVANCE in the published message when the WARN list is published', () => {
-      component.selectedOptions = { ...component.selectedOptions, courtCentre: 'Liverpool Crown' };
-      component.onListPublished({
-        publishCourtListType: PublishCourtListType.Warn,
-        displayDate: 'Week commencing 4 November 2019'
-      });
-      expect(component.publishCourtListMessage).toBe(
-        'ADVANCE hearing list published: Liverpool Crown, All courtrooms, Week commencing 4 November 2019'
-      );
-    });
-
-    it('should keep the list type name in the published message for other lists', () => {
-      component.selectedOptions = { ...component.selectedOptions, courtCentre: 'Liverpool Crown' };
-      component.onListPublished({
-        publishCourtListType: PublishCourtListType.Firm,
-        displayDate: 'Week commencing 4 November 2019'
-      });
-      expect(component.publishCourtListMessage).toBe(
-        'FIRM hearing list published: Liverpool Crown, All courtrooms, Week commencing 4 November 2019'
-      );
-    });
   });
 
-  describe('mags court list publish', () => {
-    it('should have magsPublishStatusesWithAlert filtered to statuses with alert', fakeAsync(() => {
+  describe('court list publish', () => {
+    it('should have publishStatusesWithAlert filtered to statuses with alert', fakeAsync(() => {
       component.selectedOptions = {
         courtCentreId: 'centre-1',
         courtRoomId: '',
@@ -534,13 +543,13 @@ describe('CreateAListContainer', () => {
         isCrownCourt: false,
         courtCentre: 'Test Court'
       };
-      component.publishMagsCourtList(CourtListType.STANDARD);
+      component.publishCourtList(CourtListType.STANDARD);
       flush();
-      expect(component.magsPublishStatusesWithAlert().length).toBe(1);
-      expect(component.magsPublishStatusesWithAlert()[0].alert).toBe(true);
+      expect(component.publishStatusesWithAlert().length).toBe(1);
+      expect(component.publishStatusesWithAlert()[0].alert).toBe(true);
     }));
 
-    it('should call store publishCourtList when publishMagsCourtList is called', fakeAsync(() => {
+    it('should call store publishCourtList when publishCourtList is called', fakeAsync(() => {
       component.selectedOptions = {
         courtCentreId: 'centre-1',
         courtRoomId: '',
@@ -552,7 +561,7 @@ describe('CreateAListContainer', () => {
       const courtListPublishService = TestBed.inject(
         CourtListPublishService
       ) as jest.Mocked<CourtListPublishService>;
-      component.publishMagsCourtList(CourtListType.ONLINE_PUBLIC);
+      component.publishCourtList(CourtListType.ONLINE_PUBLIC);
       flush();
       expect(courtListPublishService.publishCourtList).toHaveBeenCalledWith({
         courtCentreId: 'centre-1',
@@ -560,6 +569,106 @@ describe('CreateAListContainer', () => {
         endDate: '2026-01-01',
         courtListType: CourtListType.ONLINE_PUBLIC
       });
+    }));
+
+    it.each([false, true])(
+      'should retrieve publish statuses for all courtrooms (Crown: %s)',
+      fakeAsync((isCrownCourt: boolean) => {
+        const courtListPublishService = TestBed.inject(
+          CourtListPublishService
+        ) as jest.Mocked<CourtListPublishService>;
+        component.selectedCourtCentre = liverpoolCrownCourt;
+
+        component.filterSubmit({
+          courtCentreId: 'centre-1',
+          courtRoomId: '',
+          startDate: '2026-01-19',
+          endDate: '2026-01-19',
+          isCrownCourt,
+          courtCentre: 'Liverpool Crown Court'
+        });
+        flush();
+
+        expect(courtListPublishService.retrieveCourtListPublishStatus).toHaveBeenCalledWith({
+          courtCentreId: 'centre-1',
+          publishDate: '2026-01-19'
+        });
+      })
+    );
+
+    it('should not retrieve publish statuses for a selected courtroom', fakeAsync(() => {
+      const courtListPublishService = TestBed.inject(
+        CourtListPublishService
+      ) as jest.Mocked<CourtListPublishService>;
+      component.selectedCourtCentre = liverpoolCrownCourt;
+
+      component.filterSubmit({
+        courtCentreId: 'centre-1',
+        courtRoomId: 'e7721a38-546d-4b56-9992-ebdd772a561b',
+        startDate: '2026-01-19',
+        endDate: '2026-01-19',
+        isCrownCourt: true,
+        courtCentre: 'Liverpool Crown Court'
+      });
+      flush();
+
+      expect(courtListPublishService.retrieveCourtListPublishStatus).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('downloads', () => {
+    let saveAsSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      saveAsSpy = jest.spyOn(FileSaver, 'saveAs').mockImplementation(() => undefined);
+      component.selectedCourtCentre = liverpoolCrownCourt;
+      component.filterSubmit({
+        courtCentreId: 'centre-1',
+        courtRoomId: 'e7721a38-546d-4b56-9992-ebdd772a561b',
+        startDate: '2026-01-19',
+        endDate: '2026-01-19',
+        isCrownCourt: true,
+        courtCentre: 'Liverpool Crown Court'
+      });
+    });
+
+    afterEach(() => saveAsSpy.mockRestore());
+
+    it('should download a court list for the selected courtroom', fakeAsync(() => {
+      const courtListPublishService = TestBed.inject(
+        CourtListPublishService
+      ) as jest.Mocked<CourtListPublishService>;
+
+      component.downloadList({ listType: CourtListType.USHERS_CROWN, label: "Ushers' list" });
+      flush();
+
+      expect(courtListPublishService.downloadCourtList).toHaveBeenCalledWith({
+        courtListType: CourtListType.USHERS_CROWN,
+        courtCentreId: 'centre-1',
+        courtRoomId: 'e7721a38-546d-4b56-9992-ebdd772a561b',
+        startDate: '2026-01-19',
+        endDate: '2026-01-19'
+      });
+      expect(saveAsSpy).toHaveBeenCalledWith(
+        expect.any(Blob),
+        'Ushers list - Liverpool Crown Court, Courtroom 3-1 - 19-01-2026.docx'
+      );
+    }));
+
+    it('should download the upcoming hearings report', fakeAsync(() => {
+      const listingService = TestBed.inject(ListingService) as jest.Mocked<ListingService>;
+
+      component.downloadUpcomingHearings();
+      flush();
+
+      expect(listingService.downloadUpcomingHearings).toHaveBeenCalledWith({
+        courtCentreId: 'centre-1',
+        startDate: '2026-01-19'
+      });
+      expect(saveAsSpy).toHaveBeenCalledWith(
+        expect.any(Blob),
+        'Upcoming Hearings - Liverpool Crown Court.csv'
+      );
     }));
   });
 });

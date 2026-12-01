@@ -19,8 +19,6 @@ import {
   getCourtCentres,
   getIsHmctsUser,
   getPagedCourtList,
-  getPublishCourtListStatuses,
-  GetPublishListStatusAction,
   getReferenceDataHearingTypes,
   getSelectedRestrictedHearing,
   getUserHasCpsAccessOnly,
@@ -46,7 +44,6 @@ import {
   PdkBreadcrumbListComponent,
   PdkBreadcrumbListItemDirective,
   PdkBreadcrumbDirective,
-  PdkAlertComponent,
   PdkPaddingDirective,
   PdkTypographyDirective,
   PdkGridComponent,
@@ -58,12 +55,7 @@ import {
   PdkPaginationComponent,
   PdkVisuallyHiddenDirective
 } from '@cpp/pdk';
-import {
-  DEFAULT_PAGINATION_ITEMS_PER_PAGE,
-  Pagination,
-  PublishStatus,
-  getPublishCourtListLabel
-} from '../core/model/hearing';
+import { DEFAULT_PAGINATION_ITEMS_PER_PAGE, Pagination } from '../core/model/hearing';
 import { PublicHoliday, HearingType, getPublicHolidays } from '@cpp/reference-data';
 import { getUserHasPermission } from '@cpp/users-groups';
 import { CPPDate, getCPPDate } from '../core/util';
@@ -73,9 +65,15 @@ import { RouterLink } from '@angular/router';
 import { CreateListFilterComponent } from './create-list-filter/create-list-filter.component';
 import { SequenceHearingsComponent } from './sequence-hearings/sequence-hearings.component';
 import { DownloadListComponent } from './download-list/download-list.component';
-import { MagsCourtListPublishSignalStore } from './signal-store/mags-court-list-publish.signalstore';
-import { CourtListType } from './models/mags-publish-list.dto';
-import { MagsPublishStatusesComponent } from './mags-publish-statuses/mags-publish-statuses.component';
+import { CourtListSignalStore } from './signal-store/court-list.signalstore';
+import { CourtListType, ListSelection } from './models';
+import { ListSelectionSummaryComponent } from './list-selection-summary/list-selection-summary.component';
+import { getListSelection } from './list-selection-summary/list-selection.util';
+import { PublishListComponent } from './publish-list/publish-list.component';
+import { ReportListComponent } from './report-list/report-list.component';
+import { ListActionsPipe } from './pipes/list-actions.pipe';
+import { DownloadAction } from './list-actions/list-actions';
+import { PublishStatusesComponent } from './publish-statuses/publish-statuses.component';
 
 // we cast as any because there is a problem with Es6 moment range
 // see https://github.com/rotaready/moment-range/issues/263 for more details
@@ -93,7 +91,6 @@ const moment = extendMoment(baseMoment as any);
     PdkBreadcrumbListItemDirective,
     PdkBreadcrumbDirective,
     RouterLink,
-    PdkAlertComponent,
     PdkPaddingDirective,
     PdkTypographyDirective,
     CreateListFilterComponent,
@@ -109,9 +106,13 @@ const moment = extendMoment(baseMoment as any);
     DownloadListComponent,
     AsyncPipe,
     DatePipe,
-    MagsPublishStatusesComponent
+    PublishStatusesComponent,
+    ListSelectionSummaryComponent,
+    PublishListComponent,
+    ReportListComponent,
+    ListActionsPipe
   ],
-  providers: [MagsCourtListPublishSignalStore]
+  providers: [CourtListSignalStore]
 })
 export class CreateAListContainer implements OnInit, OnDestroy {
   errors: ValidationError[];
@@ -128,7 +129,6 @@ export class CreateAListContainer implements OnInit, OnDestroy {
   selectedHearings: Hearing[];
   hearingsByDateAndRoom: HearingsGroupedByDateAndRoom[] = [];
   weekHearingsByDateAndRoom: HearingsGroupedByDateAndRoom[] = [];
-  selectedOptions: CreateListFilterOptions;
   restrictedCourtHearingSelected$: Observable<Hearing>;
   restrictionsExist: boolean;
   crownCourtSelected: boolean;
@@ -136,25 +136,20 @@ export class CreateAListContainer implements OnInit, OnDestroy {
   weekCommencingRangeText: string;
   courtCentreDetails: string;
   searchRangeText: string;
-  publishCourtListsStatuses$: Observable<PublishStatus[]>;
-  publishCourtListMessage: string;
   showSubmenu = true;
   NO_COURTROOM = 'NONE';
-  PUBLISH_LIST_TYPE_DRAFT = 'DRAFT';
   FORMAT_YYYY_MM_DD = 'YYYY-MM-DD';
   JURISDICTION_CROWN = 'CROWN';
 
   publicHolidays$: Observable<PublicHoliday[]>;
   pagingInfo: Pagination;
   isHmctsUser$: Observable<boolean>;
-  readonly magsCourtListPublishStore = inject(MagsCourtListPublishSignalStore);
-  readonly magsPublishStatusesWithAlert = computed(() =>
-    (this.magsCourtListPublishStore.statuses() ?? []).filter(status => !!status.alert)
+  selectedOptions: CreateListFilterOptions;
+  listSelection: ListSelection;
+  readonly courtListStore = inject(CourtListSignalStore);
+  readonly publishStatusesWithAlert = computed(() =>
+    (this.courtListStore.statuses() ?? []).filter(status => !!status.alert)
   );
-
-  get crownSelected() {
-    return this.crownCourtSelected;
-  }
 
   private readonly cppDate: CPPDate;
 
@@ -248,7 +243,6 @@ export class CreateAListContainer implements OnInit, OnDestroy {
     );
 
     this.restrictedCourtHearingSelected$ = this.store.select(getSelectedRestrictedHearing);
-    this.publishCourtListsStatuses$ = this.store.select(getPublishCourtListStatuses);
     this.isHmctsUser$ = this.store.select(getIsHmctsUser);
   }
 
@@ -286,26 +280,23 @@ export class CreateAListContainer implements OnInit, OnDestroy {
   }
 
   filterSubmit(options: CreateListFilterOptions, resetCurrentPage = true) {
-    this.publishCourtListMessage = null;
     options.pageNumber = resetCurrentPage ? 1 : options.pageNumber;
     options.pageSize = DEFAULT_PAGINATION_ITEMS_PER_PAGE;
     this.selectedOptions = options;
 
     this.isSubmitted = true;
+    this.hearingsByDateAndRoom = [];
+    this.weekHearingsByDateAndRoom = [];
+    this.listSelection = getListSelection(
+      options,
+      this.selectedCourtCentre,
+      this.cppDate.getCurrentDate()
+    );
     this.crownCourtSelected = options.isCrownCourt;
     this.weekCommencingSelected = this.selectedOptions.startDate !== this.selectedOptions.endDate;
-    this.magsCourtListPublishStore.resetStore();
-    if (this.selectedOptions.isCrownCourt) {
-      const payload: PublishStatus = {
-        publishCourtListTypes: this.PUBLISH_LIST_TYPE_DRAFT,
-        courtCentreId: this.selectedOptions.courtCentreId,
-        weekCommencing: this.weekCommencingSelected,
-        publishDate: this.selectedOptions.startDate
-      };
-      this.store.dispatch(new GetPublishListStatusAction(payload));
-    }
-    if (!this.selectedOptions.isCrownCourt && !this.selectedOptions.courtRoomId) {
-      this.magsCourtListPublishStore.retrieveCourtListPublishStatus({
+    this.courtListStore.resetStore();
+    if (!this.selectedOptions.courtRoomId) {
+      this.courtListStore.retrieveCourtListPublishStatus({
         courtCentreId: this.selectedOptions.courtCentreId,
         publishDate: this.selectedOptions.startDate
       });
@@ -635,19 +626,39 @@ export class CreateAListContainer implements OnInit, OnDestroy {
     return restrictionExists;
   }
 
-  onListPublished(publishStatus: PublishStatus) {
-    this.publishCourtListMessage = `${getPublishCourtListLabel(publishStatus.publishCourtListType).toUpperCase()} hearing list published: ${this.selectedOptions.courtCentre}, All courtrooms, ${publishStatus.displayDate}`;
-  }
-
-  publishMagsCourtList(courtListType: CourtListType) {
-    this.magsCourtListPublishStore.publishCourtList({
+  publishCourtList(courtListType: CourtListType) {
+    this.courtListStore.publishCourtList({
       courtCentreId: this.selectedOptions.courtCentreId,
       startDate: this.selectedOptions.startDate,
       endDate: this.selectedOptions.endDate,
       courtListType
     });
   }
-  downloadMagsPublishedList(downloadRequest: { fileId: string; listType: CourtListType }): void {
-    this.magsCourtListPublishStore.downloadMagsPublishedListPdf(downloadRequest);
+
+  downloadPublishedList(downloadRequest: { fileId: string; listType: CourtListType }) {
+    this.courtListStore.downloadPublishedListPdf(downloadRequest);
+  }
+
+  downloadList({ listType, restricted }: DownloadAction) {
+    const { courtCentreId, startDate, endDate } = this.selectedOptions;
+    this.courtListStore.downloadCourtList({
+      request: {
+        courtListType: listType,
+        courtCentreId,
+        courtRoomId: this.listSelection.courtroomId,
+        startDate,
+        endDate,
+        restricted
+      },
+      selection: this.listSelection
+    });
+  }
+
+  downloadUpcomingHearings() {
+    const { courtCentreId, startDate } = this.selectedOptions;
+    this.courtListStore.downloadUpcomingHearings({
+      request: { courtCentreId, startDate },
+      selection: this.listSelection
+    });
   }
 }

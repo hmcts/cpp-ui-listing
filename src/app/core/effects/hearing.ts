@@ -34,7 +34,6 @@ import {
   ApiError,
   ChangeJudicaryForHearingsAction,
   ChangeJudicaryForHearingsSuccessAction,
-  DownloadListAction,
   downloadPrisonListAction,
   ExtendHearingForHearingAction,
   ExtendHearingForHearingSuccessAction,
@@ -52,8 +51,6 @@ import {
   SequenceHearingAction,
   SequenceHearingSuccessAction,
   setEditAllocationError,
-  SetPublishListStatusAction,
-  SetPublishListStatusSuccessAction,
   ShowUnallocatedHearingsAction,
   ShowUnscheduledHearingsAction,
   TypeOfListActionSuccess,
@@ -92,9 +89,7 @@ import {
 import uuid from 'uuid/v4';
 
 const prisonlistType = 'Prison list';
-const upcomingHearings = 'Upcoming Hearings';
 const prisonListextension = '.pdf';
-const upcomingHearingsExtension = '.csv';
 const EDIT_ALLOCATION_ERROR = 'No sessions available for updated criteria';
 
 @Injectable()
@@ -568,65 +563,6 @@ export class HearingEffects {
     )
   );
 
-  downloadCourtList$: Observable<Action> = createEffect(() =>
-    this.actions$.pipe(
-      ofType(HearingActions.DOWNLOAD_LIST_ACTION),
-      withLatestFrom(this.store.pipe(select(getOrganisationUnits))),
-      mergeMap(([action, organisationUnits]: [DownloadListAction, OrganisationUnit[]]) => {
-        const { options } = action.payload;
-
-        return this.listing.downloadCourtList(options).pipe(
-          tap(blob => {
-            const ou = organisationUnits.find(({ id }) => id === options.courtCentreId);
-            const courtroom = ou.courtrooms.find(({ id }) => id === options.courtRoomId);
-
-            let listType = 'Court list';
-            let extension = '.pdf';
-
-            switch (options.courtListType) {
-              case 'ALPHABETICAL':
-                listType = 'Alphabetical list';
-                break;
-              case 'PUBLIC':
-                listType = 'Public court list';
-                break;
-              case 'JUDGE':
-                listType = 'Judge list';
-                break;
-              case 'BENCH':
-                listType = `Bench list${options.restricted ? ' (restricted)' : ''}`;
-                break;
-              case 'STANDARD':
-                listType = `Standard court list`;
-                break;
-              case 'USHERS_MAGISTRATE':
-              case 'USHERS_CROWN':
-                extension = '.docx';
-                listType = `Ushers list`;
-                break;
-              case 'DRAFT':
-                listType = `Daily list`;
-                break;
-            }
-
-            FileSaver.saveAs(
-              blob,
-              `${listType} - ${ou.oucodeL3Name}, ${
-                courtroom ? courtroom.courtroomName : 'All courtrooms'
-              } - ${options.startDate === options.endDate ? '' : 'W/C '}${momentTimezone(
-                options.startDate
-              ).format('DD-MM-YYYY')}${extension}`
-            );
-          }),
-          mapTo(new HearingActions.DownloadListSuccessAction()),
-          catchError(err => {
-            return of(new ApiError(err));
-          })
-        );
-      })
-    )
-  );
-
   updateCourtRestrictions$: Observable<Action> = createEffect(() =>
     this.actions$.pipe(
       ofType(HearingActions.COURT_RESTRICTION_ACTION),
@@ -679,38 +615,6 @@ export class HearingEffects {
           catchError(err => of(new ApiError(err)))
         )
       )
-    )
-  );
-
-  publishCourtList$: Observable<Action> = createEffect(() =>
-    this.actions$.pipe(
-      ofType(HearingActions.SET_PUBLISH_LIST_STATUS_ACTION),
-      switchMap((action: SetPublishListStatusAction) => {
-        return this.listing.publishCourtListStatus(action.payload).pipe(
-          map(() => {
-            return new SetPublishListStatusSuccessAction(action.payload);
-          }),
-          catchError(err => {
-            return of(new ApiError(err));
-          })
-        );
-      })
-    )
-  );
-
-  getLatestCourtListStatus$: Observable<Action> = createEffect(() =>
-    this.actions$.pipe(
-      ofType(HearingActions.GET_PUBLISH_LIST_STATUS_ACTION),
-      switchMap((action: HearingActions.GetPublishListStatusAction) => {
-        return this.listing.retrieveLatestCourtListStatus(action.payload).pipe(
-          map((publishCourtListStatuses: any) => {
-            return new HearingActions.GetPublishListStatusSuccessAction(publishCourtListStatuses);
-          }),
-          catchError(err => {
-            return of(new ApiError(err));
-          })
-        );
-      })
     )
   );
 
@@ -972,31 +876,4 @@ export class HearingEffects {
       catchError(err => of(new ApiError(err)))
     );
   };
-
-  downloadUpcomingHearings$: Observable<Action> = createEffect(() =>
-    this.actions$.pipe(
-      ofType(HearingActions.downloadUpcomingHearingsAction),
-      withLatestFrom(this.store.pipe(select(getOrganisationUnits))),
-      mergeMap(
-        ([{ options }, organisationUnits]: [
-          ReturnType<typeof HearingActions.downloadUpcomingHearingsAction>,
-          OrganisationUnit[]
-        ]) => {
-          return this.listing.downloadUpcomingHearings(options).pipe(
-            tap(blob => {
-              const ou = organisationUnits.find(({ id }) => id === options.courtCentreId);
-              FileSaver.saveAs(
-                blob,
-                `${upcomingHearings} - ${ou.oucodeL3Name}${upcomingHearingsExtension}`
-              );
-            }),
-            mapTo(HearingActions.downloadUpcomingHearingsSuccessAction()),
-            catchError(err => {
-              return of(new ApiError(err));
-            })
-          );
-        }
-      )
-    )
-  );
 }
