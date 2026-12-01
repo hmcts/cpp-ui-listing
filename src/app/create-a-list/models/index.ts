@@ -17,6 +17,7 @@ export function publishListStatusVmAdapter(dto: PublishStatusDto): PublishListVM
     downloadStatus: dto.fileStatus,
     lastUpdated: dto.lastUpdated,
     fileId: dto.fileId,
+    version: dto.publishCount,
     listType: dto.courtListType
   };
 }

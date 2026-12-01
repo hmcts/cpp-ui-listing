@@ -1,4 +1,4 @@
-import { CourtListType } from '../../models';
+import { CourtListType, PublishListVM } from '../../models';
 import { getListActions, ListActionsContext } from '../list-actions';
 
 const context = (overrides: Partial<ListActionsContext> = {}): ListActionsContext => ({
@@ -8,6 +8,7 @@ const context = (overrides: Partial<ListActionsContext> = {}): ListActionsContex
   hasHearings: true,
   restrictionsExist: false,
   isHmctsUser: true,
+  statuses: [],
   ...overrides
 });
 
@@ -81,6 +82,29 @@ describe('getListActions', () => {
         downloads: [],
         upcomingHearingsReport: false
       });
+    });
+
+    it('should stop offering the draft list once the final list has any status', () => {
+      const statuses = [{ listType: CourtListType.FINAL } as PublishListVM];
+
+      expect(labels({ isCrownCourt: true, statuses }).publish).toEqual([
+        'Publish Final list',
+        'Publish Online list'
+      ]);
+    });
+
+    it('should keep offering the draft list while only drafts have been published', () => {
+      const statuses = [{ listType: CourtListType.DRAFT } as PublishListVM];
+
+      expect(labels({ isCrownCourt: true, statuses }).publish).toContain('Publish Draft list');
+    });
+
+    it('should stop offering the advance list once the firm list has any status', () => {
+      const statuses = [{ listType: CourtListType.FIRM } as PublishListVM];
+
+      expect(labels({ isCrownCourt: true, isWeekCommencing: true, statuses }).publish).toEqual([
+        'Publish firm list'
+      ]);
     });
 
     it('should name each published list', () => {

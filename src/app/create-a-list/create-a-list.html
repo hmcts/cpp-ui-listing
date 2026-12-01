@@ -167,17 +167,17 @@
   } @else {
   <span role="status" pdk-visually-hidden>No hearings listed</span>
   } @if (isSubmitted) { @let hasHearings = hearingsByDateAndRoom.length > 0 ||
-  weekHearingsByDateAndRoom.length > 0; @let actions = { isCrownCourt: crownCourtSelected,
-  isWeekCommencing: weekCommencingSelected, courtroomSelected: !!listSelection.courtroomId,
-  hasHearings: hasHearings, restrictionsExist: restrictionsExist, isHmctsUser: (isHmctsUser$ |
-  async) } | listActions;
+  weekHearingsByDateAndRoom.length > 0; @let publishStatuses = courtListStore.statuses(); @let
+  actions = { isCrownCourt: crownCourtSelected, isWeekCommencing: weekCommencingSelected,
+  courtroomSelected: !!listSelection.courtroomId, hasHearings: hasHearings, restrictionsExist:
+  restrictionsExist, statuses: publishStatuses, isHmctsUser: (isHmctsUser$ | async) } | listActions;
   <pdk-grid one-third>
     @if (hasHearings) {
     <list-selection-summary [selection]="listSelection" />
     } @if (actions.publish.length) {
     <publish-list
       [actions]="actions.publish"
-      [statuses]="courtListStore.statuses()"
+      [statuses]="publishStatuses"
       [permission]="expectedPermissions.publicCourtList"
       (publish)="publishCourtList($event)"
       (downloadPublished)="downloadPublishedList($event)"

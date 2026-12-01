@@ -13,6 +13,7 @@
             [fileId]="item.status.fileId"
             [timestamp]="item.timestamp"
             [label]="item.action.name"
+            [version]="item.status.version"
             (download)="downloadPublished.emit({ listType: item.action.listType, fileId: $event })"
           ></li>
         }

@@ -7,6 +7,7 @@ export interface PublishListVM {
   downloadStatus: PublishOutcome;
   lastUpdated: string;
   fileId?: string;
+  version?: number;
   listType: CourtListType;
   alert?: boolean;
   requestTimedOut?: boolean;

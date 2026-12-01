@@ -10,6 +10,7 @@ import { PublishDownloadLinkComponent } from './publish-download-link.component'
       [fileId]="fileId()"
       [timestamp]="timestamp()"
       [label]="label()"
+      [version]="version()"
       (download)="onDownload($event)"
     />
   `,
@@ -19,6 +20,7 @@ class TestHostComponent {
   fileId = signal<string | undefined>(undefined);
   timestamp = signal<string | undefined>(undefined);
   label = signal('');
+  version = signal<number | undefined>(undefined);
 
   onDownload(_fileId: string): void {}
 }
@@ -98,5 +100,27 @@ describe('PublishDownloadLinkComponent', () => {
     fixture.detectChanges();
 
     expect(spy).toHaveBeenCalledWith(fileId);
+  });
+
+  it('should include the published version in the link', () => {
+    host.fileId.set('file-1');
+    host.label.set('Draft list');
+    host.version.set(2);
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('.link-btn')).nativeElement.textContent.trim()).toBe(
+      'Download draft list version 2'
+    );
+  });
+
+  it('should leave the version out when nothing has been generated yet', () => {
+    host.fileId.set('file-1');
+    host.label.set('Advance list');
+    host.version.set(0);
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('.link-btn')).nativeElement.textContent.trim()).toBe(
+      'Download advance list'
+    );
   });
 });

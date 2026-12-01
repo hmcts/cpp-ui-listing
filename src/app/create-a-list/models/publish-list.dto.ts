@@ -6,6 +6,7 @@ export interface PublishStatusDto {
   courtListType: CourtListType;
   lastUpdated: string;
   fileId?: string;
+  publishCount?: number;
   fileErrorMessage?: string;
   publishErrorMessage?: string;
   publishDate: string;

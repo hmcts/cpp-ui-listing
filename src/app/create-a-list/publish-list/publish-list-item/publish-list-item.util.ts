@@ -12,6 +12,7 @@ export interface PublishListItemDisplay {
   downloadTag?: StatusTag;
   timestampText?: string;
   fileId?: string;
+  version?: number;
 }
 
 const PUBLISH_STATUS_TAGS: Partial<Record<PublishOutcome, StatusTag>> = {

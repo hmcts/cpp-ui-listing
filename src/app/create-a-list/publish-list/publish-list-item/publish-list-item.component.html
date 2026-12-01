@@ -27,6 +27,7 @@
       [fileId]="status.fileId"
       [timestamp]="status.timestampText"
       [label]="name()"
+      [version]="status.version"
       (download)="download.emit($event)"
     ></publish-download-link>
   }

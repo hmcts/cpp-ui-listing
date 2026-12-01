@@ -1,4 +1,4 @@
-import { CourtListType } from '../models';
+import { CourtListType, PublishListVM } from '../models';
 
 export interface ListActionsContext {
   isCrownCourt: boolean;
@@ -7,6 +7,7 @@ export interface ListActionsContext {
   hasHearings: boolean;
   restrictionsExist: boolean;
   isHmctsUser: boolean;
+  statuses: PublishListVM[];
 }
 
 export interface PublishAction {
@@ -44,6 +45,8 @@ const fixedDate = ({ isWeekCommencing }: ListActionsContext) => !isWeekCommencin
 const weekCommencing = ({ isWeekCommencing }: ListActionsContext) => isWeekCommencing;
 const fixedDateAllCourtrooms = (context: ListActionsContext) =>
   fixedDate(context) && allCourtrooms(context);
+const hasStatus = (listType: CourtListType, { statuses }: ListActionsContext) =>
+  statuses.some(status => status.listType === listType);
 
 const MAGISTRATES_RULES: CourtRules = {
   publish: [
@@ -83,7 +86,7 @@ const MAGISTRATES_RULES: CourtRules = {
 const CROWN_RULES: CourtRules = {
   publish: [
     {
-      when: fixedDateAllCourtrooms,
+      when: context => fixedDateAllCourtrooms(context) && !hasStatus(CourtListType.FINAL, context),
       action: { listType: CourtListType.DRAFT, label: 'Publish Draft list', name: 'Draft list' }
     },
     {
@@ -99,7 +102,7 @@ const CROWN_RULES: CourtRules = {
       }
     },
     {
-      when: weekCommencing,
+      when: context => weekCommencing(context) && !hasStatus(CourtListType.FIRM, context),
       action: { listType: CourtListType.WARN, label: 'Publish advance list', name: 'Advance list' }
     },
     {

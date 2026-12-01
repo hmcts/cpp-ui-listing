@@ -26,4 +26,8 @@ describe('publishListStatusVmAdapter', () => {
       listType: CourtListType.STANDARD
     });
   });
+
+  it('should map the publish count to the version', () => {
+    expect(publishListStatusVmAdapter({ ...mockDto, publishCount: 2 }).version).toBe(2);
+  });
 });

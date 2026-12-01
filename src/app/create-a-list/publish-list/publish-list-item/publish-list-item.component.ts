@@ -43,7 +43,8 @@ export class PublishListItemComponent {
       publishTag: getPublishTag(status),
       downloadTag: getDownloadTag(status),
       timestampText: getTimestampText(status),
-      fileId: status?.fileId
+      fileId: status?.fileId,
+      version: status?.version
     };
   });
 }

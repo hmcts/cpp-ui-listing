@@ -9,7 +9,8 @@ describe('ListActionsPipe', () => {
       courtroomSelected: false,
       hasHearings: true,
       restrictionsExist: false,
-      isHmctsUser: true
+      isHmctsUser: true,
+      statuses: []
     };
 
     expect(new ListActionsPipe().transform(context)).toEqual(getListActions(context));
