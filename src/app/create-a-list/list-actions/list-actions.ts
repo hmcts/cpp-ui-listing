@@ -112,7 +112,12 @@ const CROWN_RULES: CourtRules = {
   ],
   downloads: [
     { when: fixedDate, action: { listType: CourtListType.DRAFT, label: 'Daily list' } },
-    { when: fixedDate, action: { listType: CourtListType.USHERS_CROWN, label: "Ushers' list" } }
+    {
+      when: fixedDate,
+      action: { listType: CourtListType.ALPHABETICAL, label: 'Alphabetical list' }
+    },
+    { when: weekCommencing, action: { listType: CourtListType.WARN, label: 'Advance list' } },
+    { when: weekCommencing, action: { listType: CourtListType.FIRM, label: 'Firm list' } }
   ]
 };
 

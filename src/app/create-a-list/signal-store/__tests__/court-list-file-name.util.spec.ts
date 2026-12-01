@@ -52,6 +52,16 @@ describe('getCourtListFileName', () => {
       'Ushers list - Test Court Centre, Test Courtroom - 01-01-2020.docx'
     ],
     [CourtListType.DRAFT, {}, 'Daily list - Test Court Centre, Test Courtroom - 01-01-2020.pdf'],
+    [
+      CourtListType.WARN,
+      { endDate: '2020-01-05' },
+      'Advance list - Test Court Centre, Test Courtroom - W/C 01-01-2020.pdf'
+    ],
+    [
+      CourtListType.FIRM,
+      { endDate: '2020-01-05' },
+      'Firm list - Test Court Centre, Test Courtroom - W/C 01-01-2020.pdf'
+    ],
     [CourtListType.PRISON, {}, 'Court list - Test Court Centre, Test Courtroom - 01-01-2020.pdf']
   ])('should name a %s download', (courtListType, extra, fileName) => {
     expect(getCourtListFileName(request(courtListType, extra), selection)).toBe(fileName);

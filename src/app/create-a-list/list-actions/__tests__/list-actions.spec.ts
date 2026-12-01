@@ -60,7 +60,7 @@ describe('getListActions', () => {
     it('should offer draft, final and online publishing for a fixed date and all courtrooms', () => {
       expect(labels({ isCrownCourt: true })).toEqual({
         publish: ['Publish Draft list', 'Publish Final list', 'Publish Online list'],
-        downloads: ['Daily list', "Ushers' list"],
+        downloads: ['Daily list', 'Alphabetical list'],
         upcomingHearingsReport: true
       });
     });
@@ -76,10 +76,27 @@ describe('getListActions', () => {
       expect(labels({ isCrownCourt: true, courtroomSelected: true }).publish).toEqual([]);
     });
 
+    it('should keep the daily and alphabetical downloads when a courtroom is selected', () => {
+      expect(labels({ isCrownCourt: true, courtroomSelected: true }).downloads).toEqual([
+        'Daily list',
+        'Alphabetical list'
+      ]);
+    });
+
+    it('should download the Crown list types', () => {
+      const types = (overrides: Partial<ListActionsContext>) =>
+        getListActions(context({ isCrownCourt: true, ...overrides })).downloads.map(
+          ({ listType }) => listType
+        );
+
+      expect(types({})).toEqual([CourtListType.DRAFT, CourtListType.ALPHABETICAL]);
+      expect(types({ isWeekCommencing: true })).toEqual([CourtListType.WARN, CourtListType.FIRM]);
+    });
+
     it('should offer advance and firm publishing for week commencing', () => {
       expect(labels({ isCrownCourt: true, isWeekCommencing: true })).toEqual({
         publish: ['Publish advance list', 'Publish firm list'],
-        downloads: [],
+        downloads: ['Advance list', 'Firm list'],
         upcomingHearingsReport: false
       });
     });

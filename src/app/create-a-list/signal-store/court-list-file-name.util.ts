@@ -10,7 +10,9 @@ const LIST_NAMES: Partial<Record<CourtListType, string>> = {
   [CourtListType.STANDARD]: 'Standard court list',
   [CourtListType.USHERS_MAGISTRATE]: 'Ushers list',
   [CourtListType.USHERS_CROWN]: 'Ushers list',
-  [CourtListType.DRAFT]: 'Daily list'
+  [CourtListType.DRAFT]: 'Daily list',
+  [CourtListType.WARN]: 'Advance list',
+  [CourtListType.FIRM]: 'Firm list'
 };
 
 const WORD_LIST_TYPES = [CourtListType.USHERS_MAGISTRATE, CourtListType.USHERS_CROWN];
