@@ -1,4 +1,4 @@
-import { CourtListType, PublishListVM } from '../../models';
+import { CourtListType, PublishListVM, PublishOutcome } from '../../models';
 import { getListActions, ListActionsContext } from '../list-actions';
 
 const context = (overrides: Partial<ListActionsContext> = {}): ListActionsContext => ({
@@ -136,6 +136,60 @@ describe('getListActions', () => {
       expect(labels({ isCrownCourt: true, isWeekCommencing: true, statuses }).publish).toEqual([
         'Publish firm list'
       ]);
+    });
+
+    describe('week commencing downloads by publish state', () => {
+      const status = (
+        listType: CourtListType,
+        publishStatus?: PublishOutcome,
+        downloadStatus?: PublishOutcome,
+        fileId?: string
+      ) => ({ listType, publishStatus, downloadStatus, fileId }) as PublishListVM;
+
+      const downloads = (statuses: PublishListVM[]) =>
+        labels({ isCrownCourt: true, isWeekCommencing: true, statuses }).downloads;
+
+      describe.each([
+        [CourtListType.WARN, 'Advance list'],
+        [CourtListType.FIRM, 'Firm list']
+      ])('%s', (listType, label) => {
+        it.each([
+          ['not published', []],
+          ['requested', [status(listType, PublishOutcome.REQUESTED, PublishOutcome.REQUESTED)]],
+          [
+            'publish failed and no PDF',
+            [status(listType, PublishOutcome.FAILED, PublishOutcome.FAILED)]
+          ],
+          [
+            'published and no PDF',
+            [status(listType, PublishOutcome.SUCCESSFUL, PublishOutcome.FAILED)]
+          ]
+        ])('should show the download when %s', (_, statuses) => {
+          expect(downloads(statuses)).toContain(label);
+        });
+
+        it.each([
+          ['published', PublishOutcome.SUCCESSFUL],
+          ['publish failed', PublishOutcome.FAILED]
+        ])('should remove the download when %s and the PDF was generated', (_, publishStatus) => {
+          const statuses = [status(listType, publishStatus, PublishOutcome.SUCCESSFUL, 'file-id')];
+
+          expect(downloads(statuses)).not.toContain(label);
+        });
+      });
+
+      it('should remove each download on its own', () => {
+        const statuses = [
+          status(
+            CourtListType.WARN,
+            PublishOutcome.SUCCESSFUL,
+            PublishOutcome.SUCCESSFUL,
+            'file-id'
+          )
+        ];
+
+        expect(downloads(statuses)).toEqual(['Firm list']);
+      });
     });
 
     it('should name each published list', () => {

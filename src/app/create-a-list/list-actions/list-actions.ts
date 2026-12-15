@@ -49,6 +49,8 @@ const fixedDateCourtroom = (context: ListActionsContext) =>
   fixedDate(context) && courtroom(context);
 const hasStatus = (listType: CourtListType, { statuses }: ListActionsContext) =>
   statuses.some(status => status.listType === listType);
+const hasPublishedFile = (listType: CourtListType, { statuses }: ListActionsContext) =>
+  statuses.some(status => status.listType === listType && !!status.fileId);
 
 const MAGISTRATES_RULES: CourtRules = {
   publish: [
@@ -123,8 +125,14 @@ const CROWN_RULES: CourtRules = {
       action: { listType: CourtListType.USHERS_CROWN, label: "Ushers' list" }
     },
     { when: fixedDateCourtroom, action: { listType: CourtListType.JUDGE, label: "Judge's list" } },
-    { when: weekCommencing, action: { listType: CourtListType.WARN, label: 'Advance list' } },
-    { when: weekCommencing, action: { listType: CourtListType.FIRM, label: 'Firm list' } }
+    {
+      when: context => weekCommencing(context) && !hasPublishedFile(CourtListType.WARN, context),
+      action: { listType: CourtListType.WARN, label: 'Advance list' }
+    },
+    {
+      when: context => weekCommencing(context) && !hasPublishedFile(CourtListType.FIRM, context),
+      action: { listType: CourtListType.FIRM, label: 'Firm list' }
+    }
   ]
 };
 
