@@ -35,6 +35,10 @@ describe('getListActions', () => {
       expect(labels({ isHmctsUser: false }).publish).toEqual(['Standard court list']);
     });
 
+    it('should publish without confirming', () => {
+      expect(getListActions(context()).publish.some(({ confirm }) => confirm)).toBe(false);
+    });
+
     it('should offer courtroom downloads and no publishing for a selected courtroom', () => {
       expect(labels({ courtroomSelected: true })).toEqual({
         publish: [],
@@ -190,6 +194,17 @@ describe('getListActions', () => {
 
         expect(downloads(statuses)).toEqual(['Firm list']);
       });
+    });
+
+    it.each([
+      [{}, [CourtListType.DRAFT, CourtListType.FINAL]],
+      [{ isWeekCommencing: true }, [CourtListType.WARN, CourtListType.FIRM]]
+    ])('should confirm every publish except the online list (%o)', (overrides, confirmed) => {
+      const { publish } = getListActions(context({ isCrownCourt: true, ...overrides }));
+
+      expect(publish.filter(({ confirm }) => confirm).map(({ listType }) => listType)).toEqual(
+        confirmed
+      );
     });
 
     it('should name each published list', () => {

@@ -14,6 +14,7 @@ export interface PublishAction {
   listType: CourtListType;
   label: string;
   name: string;
+  confirm?: boolean;
 }
 
 export interface DownloadAction {
@@ -91,11 +92,21 @@ const CROWN_RULES: CourtRules = {
   publish: [
     {
       when: context => fixedDateAllCourtrooms(context) && !hasStatus(CourtListType.FINAL, context),
-      action: { listType: CourtListType.DRAFT, label: 'Publish Draft list', name: 'Draft list' }
+      action: {
+        listType: CourtListType.DRAFT,
+        label: 'Publish Draft list',
+        name: 'Draft list',
+        confirm: true
+      }
     },
     {
       when: fixedDateAllCourtrooms,
-      action: { listType: CourtListType.FINAL, label: 'Publish Final list', name: 'Final list' }
+      action: {
+        listType: CourtListType.FINAL,
+        label: 'Publish Final list',
+        name: 'Final list',
+        confirm: true
+      }
     },
     {
       when: context => fixedDateAllCourtrooms(context) && context.isHmctsUser,
@@ -107,11 +118,21 @@ const CROWN_RULES: CourtRules = {
     },
     {
       when: context => weekCommencing(context) && !hasStatus(CourtListType.FIRM, context),
-      action: { listType: CourtListType.WARN, label: 'Publish advance list', name: 'Advance list' }
+      action: {
+        listType: CourtListType.WARN,
+        label: 'Publish advance list',
+        name: 'Advance list',
+        confirm: true
+      }
     },
     {
       when: weekCommencing,
-      action: { listType: CourtListType.FIRM, label: 'Publish firm list', name: 'Firm list' }
+      action: {
+        listType: CourtListType.FIRM,
+        label: 'Publish firm list',
+        name: 'Firm list',
+        confirm: true
+      }
     }
   ],
   downloads: [

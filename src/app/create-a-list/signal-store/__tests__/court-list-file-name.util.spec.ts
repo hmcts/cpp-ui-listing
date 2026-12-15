@@ -5,7 +5,8 @@ const selection: ListSelection = {
   courtCentreName: 'Test Court Centre',
   courtroomId: 'courtroomId',
   courtroomName: 'Test Courtroom',
-  dateText: '1 January 2020'
+  dateText: '1 January 2020',
+  isTomorrow: false
 };
 
 const request = (courtListType: CourtListType, extra?: Partial<DownloadListRequest>) => ({
@@ -77,7 +78,8 @@ describe('getCourtListFileName', () => {
     expect(
       getCourtListFileName(request(CourtListType.PUBLIC, { courtRoomId: undefined }), {
         courtCentreName: 'Test Court Centre',
-        dateText: '1 January 2020'
+        dateText: '1 January 2020',
+        isTomorrow: false
       })
     ).toBe('Public court list - Test Court Centre, All courtrooms - 01-01-2020.pdf');
   });

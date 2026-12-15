@@ -13,7 +13,8 @@ describe('ListSelectionSummaryComponent', () => {
   it('should show the date and all courtrooms', () => {
     fixture.componentRef.setInput('selection', {
       courtCentreName: 'Inner London',
-      dateText: '19 January 2026'
+      dateText: '19 January 2026',
+      isTomorrow: false
     });
     fixture.detectChanges();
 
@@ -25,10 +26,22 @@ describe('ListSelectionSummaryComponent', () => {
       courtCentreName: 'Inner London',
       courtroomId: 'room-1',
       courtroomName: 'Courtroom 01',
-      dateText: '19 January 2026'
+      dateText: '19 January 2026',
+      isTomorrow: false
     });
     fixture.detectChanges();
 
     expect(text()).toBe('19 January 2026 Courtroom 01');
+  });
+
+  it('should prefix tomorrow', () => {
+    fixture.componentRef.setInput('selection', {
+      courtCentreName: 'Inner London',
+      dateText: '19 January 2026',
+      isTomorrow: true
+    });
+    fixture.detectChanges();
+
+    expect(text()).toBe('Tomorrow 19 January 2026 All Courtrooms');
   });
 });

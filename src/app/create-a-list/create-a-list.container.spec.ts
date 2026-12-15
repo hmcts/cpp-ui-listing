@@ -34,6 +34,13 @@ import { CourtListPublishService } from '../core/services/court-list-publish/cou
 import { CourtListType, PublishOutcome } from './models/publish-list.dto';
 import { ListingService } from '../core/services';
 import FileSaver from 'file-saver';
+import { OverlayRef } from '@angular/cdk/overlay';
+import { ModalService } from '@cpp/pdk';
+import { PublishAction } from './list-actions/list-actions';
+import {
+  PublishConfirmationComponent,
+  PublishConfirmationData
+} from './publish-confirmation/publish-confirmation.component';
 
 const onHearingSelectedMock = jest.fn();
 
@@ -534,7 +541,21 @@ describe('CreateAListContainer', () => {
   });
 
   describe('court list publish', () => {
-    it('should have publishStatusesWithAlert filtered to statuses with alert', fakeAsync(() => {
+    const standardList: PublishAction = {
+      listType: CourtListType.STANDARD,
+      label: 'Standard court list',
+      name: 'Standard court list'
+    };
+    const draftList: PublishAction = {
+      listType: CourtListType.DRAFT,
+      label: 'Publish Draft list',
+      name: 'Draft list',
+      confirm: true
+    };
+
+    let courtListPublishService: jest.Mocked<CourtListPublishService>;
+
+    beforeEach(() => {
       component.selectedOptions = {
         courtCentreId: 'centre-1',
         courtRoomId: '',
@@ -543,33 +564,89 @@ describe('CreateAListContainer', () => {
         isCrownCourt: false,
         courtCentre: 'Test Court'
       };
-      component.publishCourtList(CourtListType.STANDARD);
+      component.listSelection = {
+        courtCentreName: 'Test Court',
+        dateText: '1 January 2026',
+        isTomorrow: false
+      };
+      courtListPublishService = TestBed.inject(
+        CourtListPublishService
+      ) as jest.Mocked<CourtListPublishService>;
+    });
+
+    it('should have publishStatusesWithAlert filtered to statuses with alert', fakeAsync(() => {
+      component.publishCourtList(standardList);
       flush();
       expect(component.publishStatusesWithAlert().length).toBe(1);
       expect(component.publishStatusesWithAlert()[0].alert).toBe(true);
     }));
 
-    it('should call store publishCourtList when publishCourtList is called', fakeAsync(() => {
-      component.selectedOptions = {
-        courtCentreId: 'centre-1',
-        courtRoomId: '',
-        startDate: '2026-01-01',
-        endDate: '2026-01-01',
-        isCrownCourt: false,
-        courtCentre: 'Test Court'
-      };
-      const courtListPublishService = TestBed.inject(
-        CourtListPublishService
-      ) as jest.Mocked<CourtListPublishService>;
-      component.publishCourtList(CourtListType.ONLINE_PUBLIC);
+    it('should publish straight away when no confirmation is needed', fakeAsync(() => {
+      component.publishCourtList(standardList);
       flush();
       expect(courtListPublishService.publishCourtList).toHaveBeenCalledWith({
         courtCentreId: 'centre-1',
         startDate: '2026-01-01',
         endDate: '2026-01-01',
-        courtListType: CourtListType.ONLINE_PUBLIC
+        courtListType: CourtListType.STANDARD
       });
     }));
+
+    describe('with confirmation', () => {
+      const modalRef = { dispose: jest.fn() };
+      let openSpy: jest.SpyInstance;
+
+      const modalData = () => openSpy.mock.calls[0][1].data as PublishConfirmationData;
+
+      beforeEach(() => {
+        modalRef.dispose.mockClear();
+        openSpy = jest
+          .spyOn(fixture.debugElement.children[0].injector.get(ModalService), 'open')
+          .mockReturnValue(modalRef as unknown as OverlayRef);
+      });
+
+      it('should ask for confirmation before publishing', () => {
+        component.publishCourtList(draftList);
+
+        expect(openSpy).toHaveBeenCalledWith(PublishConfirmationComponent, {
+          data: expect.objectContaining({
+            label: 'Publish Draft list',
+            listName: 'Draft list',
+            courtCentreName: 'Test Court',
+            dateText: '1 January 2026'
+          }),
+          disposeOnNavigation: true,
+          disposeOnBackDropClick: false
+        });
+        expect(courtListPublishService.publishCourtList).not.toHaveBeenCalled();
+      });
+
+      it.each([false, true])(
+        'should publish when confirmed (send notifications: %s)',
+        fakeAsync((sendNotificationToParties: boolean) => {
+          component.publishCourtList(draftList);
+          modalData().publish(sendNotificationToParties);
+          flush();
+
+          expect(modalRef.dispose).toHaveBeenCalled();
+          expect(courtListPublishService.publishCourtList).toHaveBeenCalledWith({
+            courtCentreId: 'centre-1',
+            startDate: '2026-01-01',
+            endDate: '2026-01-01',
+            courtListType: CourtListType.DRAFT,
+            sendNotificationToParties
+          });
+        })
+      );
+
+      it('should not publish when cancelled', () => {
+        component.publishCourtList(draftList);
+        modalData().cancel();
+
+        expect(modalRef.dispose).toHaveBeenCalled();
+        expect(courtListPublishService.publishCourtList).not.toHaveBeenCalled();
+      });
+    });
 
     it.each([false, true])(
       'should retrieve publish statuses for all courtrooms (Crown: %s)',

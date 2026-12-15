@@ -53,7 +53,8 @@ const selection: ListSelection = {
   courtCentreName: 'Test Court Centre',
   courtroomId: 'room-1',
   courtroomName: 'Courtroom 01',
-  dateText: '01 January 2020'
+  dateText: '01 January 2020',
+  isTomorrow: false
 };
 
 describe('CourtListSignalStore', () => {

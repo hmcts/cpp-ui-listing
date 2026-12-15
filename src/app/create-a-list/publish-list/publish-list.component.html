@@ -29,7 +29,7 @@
       [label]="item.action.label"
       [name]="item.action.name"
       [status]="item.status"
-      (publish)="publish.emit(item.action.listType)"
+      (publish)="publish.emit(item.action)"
       (download)="downloadPublished.emit({ listType: item.action.listType, fileId: $event })"
     ></li>
   }

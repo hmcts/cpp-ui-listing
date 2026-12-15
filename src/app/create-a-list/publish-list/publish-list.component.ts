@@ -24,7 +24,7 @@ export class PublishListComponent {
   readonly statuses = input.required<PublishListVM[]>();
   readonly permission = input.required<RequiredPermission>();
 
-  readonly publish = output<CourtListType>();
+  readonly publish = output<PublishAction>();
   readonly downloadPublished = output<{ listType: CourtListType; fileId: string }>();
 
   readonly items = computed(() =>

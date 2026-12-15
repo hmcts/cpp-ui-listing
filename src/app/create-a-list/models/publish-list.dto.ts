@@ -34,14 +34,18 @@ export enum CourtListType {
   FIRM = 'FIRM'
 }
 
-export interface PublishListRequest {
+interface CourtListRequest {
   courtCentreId: string;
   startDate: string;
   endDate: string;
   courtListType: CourtListType;
 }
 
-export interface DownloadListRequest extends PublishListRequest {
+export interface PublishListRequest extends CourtListRequest {
+  sendNotificationToParties?: boolean;
+}
+
+export interface DownloadListRequest extends CourtListRequest {
   courtRoomId?: string;
   restricted?: boolean;
 }

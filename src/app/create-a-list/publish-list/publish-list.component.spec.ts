@@ -107,12 +107,12 @@ describe('PublishListComponent', () => {
     ]);
   });
 
-  it('should emit the list type when a list is published', () => {
+  it('should emit the action when a list is published', () => {
     fixture.detectChanges();
 
     items()[1].query(By.css('button')).nativeElement.click();
 
-    expect(host.onPublish).toHaveBeenCalledWith(CourtListType.FINAL);
+    expect(host.onPublish).toHaveBeenCalledWith(actions[1]);
   });
 
   it('should emit the list type and file when a published list is downloaded', () => {

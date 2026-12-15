@@ -53,7 +53,9 @@ import {
   PdkTextColorDirective,
   PdkWarningTextComponent,
   PdkPaginationComponent,
-  PdkVisuallyHiddenDirective
+  PdkVisuallyHiddenDirective,
+  ModalService,
+  provideModalServices
 } from '@cpp/pdk';
 import { DEFAULT_PAGINATION_ITEMS_PER_PAGE, Pagination } from '../core/model/hearing';
 import { PublicHoliday, HearingType, getPublicHolidays } from '@cpp/reference-data';
@@ -72,8 +74,12 @@ import { getListSelection } from './list-selection-summary/list-selection.util';
 import { PublishListComponent } from './publish-list/publish-list.component';
 import { ReportListComponent } from './report-list/report-list.component';
 import { ListActionsPipe } from './pipes/list-actions.pipe';
-import { DownloadAction } from './list-actions/list-actions';
+import { DownloadAction, PublishAction } from './list-actions/list-actions';
 import { PublishStatusesComponent } from './publish-statuses/publish-statuses.component';
+import {
+  PublishConfirmationComponent,
+  PublishConfirmationData
+} from './publish-confirmation/publish-confirmation.component';
 
 // we cast as any because there is a problem with Es6 moment range
 // see https://github.com/rotaready/moment-range/issues/263 for more details
@@ -112,7 +118,7 @@ const moment = extendMoment(baseMoment as any);
     ReportListComponent,
     ListActionsPipe
   ],
-  providers: [CourtListSignalStore]
+  providers: [CourtListSignalStore, provideModalServices()]
 })
 export class CreateAListContainer implements OnInit, OnDestroy {
   errors: ValidationError[];
@@ -147,6 +153,7 @@ export class CreateAListContainer implements OnInit, OnDestroy {
   selectedOptions: CreateListFilterOptions;
   listSelection: ListSelection;
   readonly courtListStore = inject(CourtListSignalStore);
+  private readonly modalService = inject(ModalService);
   readonly publishStatusesWithAlert = computed(() =>
     (this.courtListStore.statuses() ?? []).filter(status => !!status.alert)
   );
@@ -626,12 +633,36 @@ export class CreateAListContainer implements OnInit, OnDestroy {
     return restrictionExists;
   }
 
-  publishCourtList(courtListType: CourtListType) {
+  publishCourtList(action: PublishAction) {
+    if (!action.confirm) {
+      this.sendPublishRequest(action.listType);
+      return;
+    }
+    const modalRef = this.modalService.open<PublishConfirmationData>(PublishConfirmationComponent, {
+      data: {
+        label: action.label,
+        listName: action.name,
+        courtCentreName: this.listSelection.courtCentreName,
+        dateText: this.listSelection.dateText,
+        publish: (sendNotificationToParties: boolean) => {
+          modalRef.dispose();
+          this.sendPublishRequest(action.listType, sendNotificationToParties);
+        },
+        cancel: () => modalRef.dispose()
+      },
+      disposeOnNavigation: true,
+      disposeOnBackDropClick: false
+    });
+  }
+
+  private sendPublishRequest(courtListType: CourtListType, sendNotificationToParties?: boolean) {
+    const { courtCentreId, startDate, endDate } = this.selectedOptions;
     this.courtListStore.publishCourtList({
-      courtCentreId: this.selectedOptions.courtCentreId,
-      startDate: this.selectedOptions.startDate,
-      endDate: this.selectedOptions.endDate,
-      courtListType
+      courtCentreId,
+      startDate,
+      endDate,
+      courtListType,
+      sendNotificationToParties
     });
   }
 
