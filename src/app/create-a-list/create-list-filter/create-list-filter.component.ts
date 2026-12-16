@@ -1,5 +1,14 @@
 import { formatDate } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Input, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import {
   ValidationError,
   PdkGridComponent,
@@ -27,22 +36,21 @@ import {
 } from '@cpp/reference-data';
 import moment from 'moment';
 import { CreateListFilterOptions, FilterOption } from '../../core';
-import { CPPDate, getCPPDate } from '../../core/util';
-import { FormsModule } from '@angular/forms';
+import { CPPDate } from '../../core/util';
+import {
+  getFuturePublicHolidays,
+  getWeekCommencingRange,
+  isPublicHoliday
+} from './week-commencing.util';
 
-interface CreateCrownListFilterValues {
-  organisationUnit: OrganisationUnit;
-  dateType: 'FIXED' | 'WEEK_COMMENCING';
-  date: string;
-}
+type DateType = 'FIXED' | 'WEEK_COMMENCING';
 
-interface CreateMagistratesListFilterValues {
+interface CreateListFilterValues {
   organisationUnit: OrganisationUnit;
+  dateType?: DateType;
   date: string;
   courtroomId?: string;
 }
-
-type CreateListFilterValues = CreateCrownListFilterValues | CreateMagistratesListFilterValues;
 
 @Component({
   selector: 'create-list-filter',
@@ -72,152 +80,74 @@ type CreateListFilterValues = CreateCrownListFilterValues | CreateMagistratesLis
   ]
 })
 export class CreateListFilterComponent {
+  private readonly cppDate = inject(CPPDate);
+
   readonly hasCpsAccessOnly = input(false);
-  @Input() set publicHolidays(publicHolidays: PublicHoliday[]) {
-    const todaysDate = this.cppDate.getCurrentDate();
-    (publicHolidays || []).forEach((publicHoliday) => {
-      const publicHolidayDate = new Date(publicHoliday.date);
-
-      // We are only interested in future public holidays
-      if (this.cppDate.isBefore(publicHolidayDate, todaysDate)) {
-        return false;
-      }
-
-      // We are only interested in public holidays that start on Monday
-      if (publicHolidayDate.getDay() !== 1 && this.futurePublicHolidays.length > 0) {
-        // We need to check if the previous day
-        // is already in our list of bank holidays to grey out. This is to cater for scenarios where we have
-        // consecutive bank holidays. i.e Monday, Tuesday, Wednesday etc..
-        const previousBankHolidayDate = new Date(
-          this.futurePublicHolidays[this.futurePublicHolidays.length - 1].date
-        );
-        if (
-          !this.cppDate.isSame(previousBankHolidayDate, this.cppDate.subtract(publicHolidayDate, 1))
-        ) {
-          return false;
-        }
-      }
-
-      this.futurePublicHolidays.push(publicHoliday);
-    });
-  }
+  readonly futurePublicHolidays = input<PublicHoliday[], PublicHoliday[]>([], {
+    alias: 'publicHolidays',
+    transform: publicHolidays =>
+      getFuturePublicHolidays(publicHolidays ?? [], this.cppDate.getCurrentDate())
+  });
   readonly formErrors = output<ValidationError[]>();
   readonly onSubmit = output<CreateListFilterOptions>();
   readonly selectCourtCentre = output<FilterOption>();
 
-  cppDate: CPPDate;
+  readonly organisationUnit = signal<OrganisationUnit>(undefined);
+  readonly dateType = signal<DateType>(undefined);
+  readonly courtroomId = signal('');
 
-  constructor() {
-    this.cppDate = getCPPDate();
-  }
-  courtroomOptions: FilterOption[] = [];
-  futurePublicHolidays: PublicHoliday[] = [];
-  filterOrganisationUnit = (organisationUnit: OrganisationUnit) => {
-    return !this.hasCpsAccessOnly() || organisationUnit.oucodeL1Code === 'B';
-  };
+  readonly isCrownCourt = computed(() => this.organisationUnit()?.oucodeL1Code === 'C');
+  readonly isFixedDate = computed(() => !this.isCrownCourt() || this.dateType() === 'FIXED');
+  readonly isWeekCommencing = computed(
+    () => this.isCrownCourt() && this.dateType() === 'WEEK_COMMENCING'
+  );
+  readonly courtroomOptions = computed<FilterOption[]>(() => [
+    { label: 'All Courtrooms', value: '' },
+    ...(this.organisationUnit()?.courtrooms ?? []).map(({ courtroomName, id }) => ({
+      label: courtroomName,
+      value: id
+    }))
+  ]);
+
+  filterOrganisationUnit = (organisationUnit: OrganisationUnit) =>
+    !this.hasCpsAccessOnly() || organisationUnit.oucodeL1Code === 'B';
 
   formatWeekCommencingDisplayText = (date: string) => {
-    let weekCommencingDate = moment(date).startOf('isoWeek').toDate();
-
-    const nextWorkingDay = this.getNextAvailableWorkingDayFromBankHolidays(weekCommencingDate);
-
-    if (nextWorkingDay) {
-      weekCommencingDate = nextWorkingDay;
-    }
-    return `Week commencing ${formatDate(weekCommencingDate, 'd MMM yyyy', 'en-GB')}`;
+    const { startDate } = getWeekCommencingRange(date, this.futurePublicHolidays());
+    return `Week commencing ${formatDate(startDate, 'd MMM yyyy', 'en-GB')}`;
   };
 
-  isWeekCommencingDateDisabled = (date: Date) => {
-    if (this.futurePublicHolidays.some((b) => this.cppDate.isSame(b.date, date, 'day'))) {
-      return true;
-    }
+  isWeekCommencingDateDisabled = (date: Date) =>
+    isPublicHoliday(date, this.futurePublicHolidays()) ||
+    moment(date).isSame(this.cppDate.getCurrentDate(), 'isoWeek');
 
-    return moment(date).isSame(new Date(), 'isoWeek');
-  };
+  isWeekCommencingDateHighlighted = (date: Date, hoveredDate: Date) =>
+    moment(date).isSame(hoveredDate, 'isoWeek');
 
-  isWeekCommencingDateHighlighted = (date: Date, hoveredDate: Date) => {
-    return moment(date).isSame(hoveredDate, 'isoWeek');
-  };
-
-  isWeekCommencingDateSelected = (date: Date, selectedDate?: string) => {
-    return selectedDate ? moment(date).isSame(selectedDate, 'isoWeek') : false;
-  };
+  isWeekCommencingDateSelected = (date: Date, selectedDate?: string) =>
+    selectedDate ? moment(date).isSame(selectedDate, 'isoWeek') : false;
 
   handleOrganisationUnitChange(organisationUnit?: OrganisationUnit) {
-    if (organisationUnit) {
-      this.courtroomOptions = [
-        { label: 'All Courtrooms', value: '', selected: true },
-        ...organisationUnit.courtrooms.map((item) => ({
-          label: item.courtroomName,
-          value: item.id
-        }))
-      ];
-    } else {
-      this.courtroomOptions = [];
-    }
+    this.organisationUnit.set(organisationUnit);
+    this.courtroomId.set('');
     this.selectCourtCentre.emit(
-      organisationUnit
-        ? {
-            label: organisationUnit.oucodeL3Name,
-            value: organisationUnit.id
-          }
-        : null
+      organisationUnit ? { label: organisationUnit.oucodeL3Name, value: organisationUnit.id } : null
     );
   }
 
-  handleFormSubmit({ organisationUnit, date, ...variant }: CreateListFilterValues) {
-    const courtRoomId = (variant as CreateMagistratesListFilterValues).courtroomId;
-    const weekCommencing = (variant as CreateCrownListFilterValues).dateType === 'WEEK_COMMENCING';
-
-    let startDate = date;
-    let endDate = date;
-    if (weekCommencing) {
-      const beginningOfWeekDate = moment(date).startOf('isoWeek').toDate();
-      startDate = moment(beginningOfWeekDate).format('YYYY-MM-DD');
-      const nextWorkingDay = this.getNextAvailableWorkingDayFromBankHolidays(beginningOfWeekDate);
-
-      if (nextWorkingDay) {
-        startDate = moment(nextWorkingDay).format('YYYY-MM-DD');
-      }
-
-      endDate = moment(beginningOfWeekDate).add(6, 'days').format('YYYY-MM-DD');
-    }
+  handleFormSubmit({ organisationUnit, dateType, date, courtroomId }: CreateListFilterValues) {
+    const { startDate, endDate } =
+      dateType === 'WEEK_COMMENCING'
+        ? getWeekCommencingRange(date, this.futurePublicHolidays())
+        : { startDate: date, endDate: date };
     this.formErrors.emit(null);
     this.onSubmit.emit({
       courtCentre: organisationUnit.oucodeL3Name,
       courtCentreId: organisationUnit.id,
-      courtRoomId,
+      courtRoomId: courtroomId,
       startDate,
       endDate,
       isCrownCourt: organisationUnit.oucodeL1Code === 'C'
     });
-  }
-
-  getNextAvailableWorkingDayFromBankHolidays(startDate: Date): Date | undefined {
-    // Check whether we have a bankholiday matching the selected start date
-    // and keep track of the index
-    const startIndex = this.futurePublicHolidays.findIndex((b) => {
-      return this.cppDate.isSame(b.date, startDate, 'day');
-    });
-
-    if (startIndex !== -1) {
-      // We have a bank holiday matching the selected start date
-      // Work out the next available WORKING date for that week
-      let dayCount = 1;
-      for (let i = startIndex + 1; i <= startIndex + 6; i++) {
-        const nextConsecutiveBankHoliday = this.cppDate.add(startDate, dayCount);
-        if (i >= this.futurePublicHolidays.length) {
-          return nextConsecutiveBankHoliday;
-        }
-
-        const nextbankHolidayDate = new Date(this.futurePublicHolidays[i].date);
-        if (!this.cppDate.isSame(nextbankHolidayDate, nextConsecutiveBankHoliday, 'day')) {
-          return nextConsecutiveBankHoliday;
-        }
-        dayCount++;
-      }
-    }
-
-    return undefined;
   }
 }

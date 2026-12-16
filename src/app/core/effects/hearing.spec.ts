@@ -15,7 +15,6 @@ import {
   ChangeJudicaryForHearingsAction,
   CourtRestrictionAction,
   CourtRestrictionSuccessAction,
-  DownloadListAction,
   ListUnallocatedHearingsAction,
   ListUnallocatedHearingsSuccessAction,
   ListUnscheduledHearingsAction,
@@ -37,18 +36,11 @@ import {
 } from '../actions';
 import {
   ChangeJudicaryForHearingsSuccessAction,
-  DownloadListSuccessAction,
   downloadPrisonListAction,
   downloadPrisonListSuccessAction,
-  GetPublishListStatusAction,
-  GetPublishListStatusSuccessAction,
   ScheduledAllocateHearingAction,
   SearchAvailableHearingsAction,
   SearchAvailableHearingsSuccessAction,
-  SetPublishListStatusAction,
-  SetPublishListStatusSuccessAction,
-  downloadUpcomingHearingsAction,
-  downloadUpcomingHearingsSuccessAction,
   UpdateAdjournedHearingJudiciaryAction,
   WeekCommencingHearingSearchAction,
   WeekCommencingHearingSearchSuccessAction
@@ -63,7 +55,6 @@ import {
   HearingWithSelectedCourtCentre,
   JurisdictionType,
   PaginatedHearings,
-  PublishCourtListType,
   SearchAvailableHearingsFormOptions,
   SearchCriteriaAvailableHearingsType,
   SelectedFilterOptions,
@@ -89,7 +80,6 @@ import {
   SearchHearingSlotsParams
 } from '@cpp/scheduling';
 import { CppHttp } from '@cpp/core';
-import { CourtListType } from '../../create-a-list/models/mags-publish-list.dto';
 
 jest.mock('file-saver', () => ({ saveAs: jest.fn() }));
 
@@ -126,12 +116,9 @@ describe('Hearing effects', () => {
   let searchHearingsWithTimeRange: jasmine.Spy;
   let sequenceHearings: jasmine.Spy;
   let changeJudiciaryForHearings: jasmine.Spy;
-  let downloadCourtList: jasmine.Spy;
-  let publishCourtListStatus: jasmine.Spy;
   let updateCourtRestrictionsSync: jasmine.Spy;
   let allocateHearing: jasmine.Spy;
   let searchAvailableHearings: jasmine.Spy;
-  let retrieveLatestCourtListStatus: jasmine.Spy;
   let getTrialTypes: jasmine.Spy;
   let vacateTrial: jasmine.Spy;
   let fetchHearingById: jasmine.Spy;
@@ -148,7 +135,6 @@ describe('Hearing effects', () => {
   let getPermissionsBy: jasmine.Spy;
   let downloadPrisonList: jasmine.Spy;
   let searchHearingSlots: jasmine.Spy;
-  let downloadUpcomingHearings: jasmine.Spy;
 
   beforeEach(() => {
     getAllocatedHearings = jasmine.createSpy('getAllocatedHearings');
@@ -160,12 +146,9 @@ describe('Hearing effects', () => {
     hearingSearchService = jasmine.createSpy('hearingSearchService');
     sequenceHearings = jasmine.createSpy('sequenceHearings');
     changeJudiciaryForHearings = jasmine.createSpy('changeJudiciaryForHearings');
-    downloadCourtList = jasmine.createSpy('downloadCourtList');
     updateCourtRestrictionsSync = jasmine.createSpy('updateCourtRestrictionsSync');
     allocateHearing = jasmine.createSpy('allocateHearing');
     searchAvailableHearings = jasmine.createSpy('searchAvailableHearings');
-    publishCourtListStatus = jasmine.createSpy('publishCourtListStatus');
-    retrieveLatestCourtListStatus = jasmine.createSpy('retrieveLatestCourtListStatus');
     getTrialTypes = jasmine.createSpy('getTrialTypes');
     vacateTrial = jasmine.createSpy('vacateTrial');
     fetchHearingById = jasmine.createSpy('fetchHearingById');
@@ -182,7 +165,6 @@ describe('Hearing effects', () => {
     getPermissionsBy = jasmine.createSpy('getPermissionsBy');
     downloadPrisonList = jasmine.createSpy('downloadPrisonList');
     searchHearingSlots = jasmine.createSpy('searchHearingSlots');
-    downloadUpcomingHearings = jasmine.createSpy('downloadUpcomingHearings');
     navigate = jest.fn();
 
     TestBed.configureTestingModule({
@@ -202,13 +184,10 @@ describe('Hearing effects', () => {
             hearingSearchService,
             sequenceHearings,
             changeJudiciaryForHearings,
-            downloadCourtList,
             updateCourtRestrictionsSync,
             allocateHearing,
             updateUnallocatedHearing,
             searchAvailableHearings,
-            publishCourtListStatus,
-            retrieveLatestCourtListStatus,
             getTrialTypes,
             vacateTrial,
             fetchHearingById,
@@ -216,8 +195,7 @@ describe('Hearing effects', () => {
             sendEmailNotification,
             grantBulkJudiciaryPermission,
             revokeBulkJudiciaryPermission,
-            downloadPrisonList,
-            downloadUpcomingHearings
+            downloadPrisonList
           }
         },
         {
@@ -2218,197 +2196,6 @@ describe('Hearing effects', () => {
       expect(effects.downloadPrisonList$).toBeObservable(expected$);
     });
   });
-  describe('downloadCourtList$', () => {
-    it('should download list of hearings', () => {
-      store.dispatch(
-        ReferenceDataActions.loadOrganisationUnitsSuccess({
-          organisationUnits: [
-            {
-              id: 'organisationUnitId',
-              oucodeL3Name: 'Test Court Centre',
-              courtrooms: [
-                {
-                  id: 'courtroomId',
-                  courtroomName: 'Test Courtroom'
-                }
-              ]
-            } as OrganisationUnit
-          ]
-        })
-      );
-      const testBlob = new Blob(['textstream'], { type: 'application/pdf' });
-
-      const alphabeticalListAction = new DownloadListAction({
-        options: {
-          startDate: '2020-01-01',
-          endDate: '2020-01-01',
-          courtListType: CourtListType.ALPHABETICAL,
-          courtCentreId: 'organisationUnitId',
-          courtRoomId: 'courtroomId'
-        }
-      });
-
-      const publicCourtListAction = new DownloadListAction({
-        options: {
-          startDate: '2020-01-01',
-          endDate: '2020-01-08',
-          courtListType: CourtListType.PUBLIC,
-          courtCentreId: 'organisationUnitId',
-          courtRoomId: 'courtroomId'
-        }
-      });
-
-      const standardListAction = new DownloadListAction({
-        options: {
-          startDate: '2020-01-01',
-          endDate: '2020-01-01',
-          courtListType: CourtListType.STANDARD,
-          courtCentreId: 'organisationUnitId',
-          courtRoomId: 'courtroomId'
-        }
-      });
-
-      const standardRestrictedListAction = new DownloadListAction({
-        options: {
-          startDate: '2020-01-01',
-          endDate: '2020-01-01',
-          courtListType: CourtListType.STANDARD,
-          courtCentreId: 'organisationUnitId',
-          courtRoomId: 'courtroomId',
-          restricted: true
-        }
-      });
-
-      const benchListAction = new DownloadListAction({
-        options: {
-          startDate: '2020-01-01',
-          endDate: '2020-01-01',
-          courtListType: CourtListType.BENCH,
-          courtCentreId: 'organisationUnitId',
-          courtRoomId: 'courtroomId'
-        }
-      });
-
-      const benchRestrictedListAction = new DownloadListAction({
-        options: {
-          startDate: '2020-01-01',
-          endDate: '2020-01-01',
-          courtListType: CourtListType.BENCH,
-          courtCentreId: 'organisationUnitId',
-          courtRoomId: 'courtroomId',
-          restricted: true
-        }
-      });
-
-      const judgeListAction = new DownloadListAction({
-        options: {
-          startDate: '2020-01-01',
-          endDate: '2020-01-01',
-          courtListType: CourtListType.JUDGE,
-          courtCentreId: 'organisationUnitId',
-          courtRoomId: 'courtroomId'
-        }
-      });
-
-      const ushersListAction = new DownloadListAction({
-        options: {
-          startDate: '2020-01-01',
-          endDate: '2020-01-01',
-          courtListType: CourtListType.USHERS_MAGISTRATE,
-          courtCentreId: 'organisationUnitId',
-          courtRoomId: 'courtroomId'
-        }
-      });
-
-      const dailyListAction = new DownloadListAction({
-        options: {
-          startDate: '2020-01-01',
-          endDate: '2020-01-01',
-          courtListType: CourtListType.DRAFT,
-          courtCentreId: 'organisationUnitId',
-          courtRoomId: 'courtroomId'
-        }
-      });
-
-      actions$ = hot(' -a-b-c-d-e-f-g-h-i', {
-        a: alphabeticalListAction,
-        b: publicCourtListAction,
-        c: standardListAction,
-        d: standardRestrictedListAction,
-        e: benchListAction,
-        f: benchRestrictedListAction,
-        g: judgeListAction,
-        h: ushersListAction,
-        i: dailyListAction
-      });
-      const download$ = cold(' -(b|)   ', { b: testBlob });
-      const expected$ = cold('--x-x-x-x-x-x-x-x-x', { x: new DownloadListSuccessAction() });
-
-      downloadCourtList.and.returnValue(download$);
-
-      expect(effects.downloadCourtList$).toBeObservable(expected$);
-      expect(downloadCourtList).toHaveBeenCalledWith(publicCourtListAction.payload.options);
-      expect(FileSaver.saveAs).toHaveBeenCalledWith(
-        testBlob,
-        'Alphabetical list - Test Court Centre, Test Courtroom - 01-01-2020.pdf'
-      );
-      expect(FileSaver.saveAs).toHaveBeenCalledWith(
-        testBlob,
-        'Public court list - Test Court Centre, Test Courtroom - W/C 01-01-2020.pdf'
-      );
-      expect(FileSaver.saveAs).toHaveBeenCalledWith(
-        testBlob,
-        'Standard court list - Test Court Centre, Test Courtroom - 01-01-2020.pdf'
-      );
-      expect(FileSaver.saveAs).toHaveBeenCalledWith(
-        testBlob,
-        'Standard court list - Test Court Centre, Test Courtroom - 01-01-2020.pdf'
-      );
-      expect(FileSaver.saveAs).toHaveBeenCalledWith(
-        testBlob,
-        'Bench list - Test Court Centre, Test Courtroom - 01-01-2020.pdf'
-      );
-      expect(FileSaver.saveAs).toHaveBeenCalledWith(
-        testBlob,
-        'Bench list (restricted) - Test Court Centre, Test Courtroom - 01-01-2020.pdf'
-      );
-      expect(FileSaver.saveAs).toHaveBeenCalledWith(
-        testBlob,
-        'Judge list - Test Court Centre, Test Courtroom - 01-01-2020.pdf'
-      );
-      expect(FileSaver.saveAs).toHaveBeenCalledWith(
-        testBlob,
-        'Ushers list - Test Court Centre, Test Courtroom - 01-01-2020.docx'
-      );
-      expect(FileSaver.saveAs).toHaveBeenCalledWith(
-        testBlob,
-        'Daily list - Test Court Centre, Test Courtroom - 01-01-2020.pdf'
-      );
-    });
-
-    it('should handle an api error from download list of hearings', () => {
-      const error = { status: 500 };
-      const apiError = new ApiError(error);
-      const inputAction = new DownloadListAction({
-        options: {
-          startDate: '2020-01-01',
-          endDate: '2020-01-01',
-          courtListType: CourtListType.PUBLIC,
-          courtCentreId: 'organisationUnitId',
-          courtRoomId: 'courtroomId'
-        }
-      });
-
-      actions$ = hot('-a-', { a: inputAction });
-      const downloadLists = cold('-#', null, error);
-      const expected$ = cold('--b', { b: apiError });
-
-      downloadCourtList.and.returnValue(downloadLists);
-
-      expect(effects.downloadCourtList$).toBeObservable(expected$);
-    });
-  });
-
   describe('updateCourtRestrictions$', () => {
     it('should restrict court lists', () => {
       const courtRestrictionMock: CourtRestriction = {
@@ -2450,57 +2237,6 @@ describe('Hearing effects', () => {
       const courtRestriction$ = cold('-b|', { b: courtRestrictionMock });
       updateCourtRestrictionsSync.and.returnValue(courtRestriction$);
       expect(effects.updateCourtRestrictions$).toBeObservable(expected$);
-    });
-    describe('publishCourtList$', () => {
-      it('should publish court list status', () => {
-        const publishStatus = {
-          courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-          publishCourtListType: PublishCourtListType.Warn,
-          lastUpdated: '12-12-2022 12:42:00',
-          publishStatus: 'a new status',
-          failureMessage: ''
-        };
-        const inputAction = new SetPublishListStatusAction(publishStatus);
-        const outputAction = new SetPublishListStatusSuccessAction(publishStatus);
-        actions$ = hot('-a--', { a: inputAction });
-        const publishStatusObs = cold('-b|', { b: publishStatus });
-        const expected$ = cold('--c-', { c: outputAction });
-        publishCourtListStatus.and.returnValue(publishStatusObs);
-        expect(effects.publishCourtList$).toBeObservable(expected$);
-      });
-
-      it('should get court list statuses', () => {
-        const publishStatusRequested = {
-          courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-          publishCourtListTypes: PublishCourtListType.Draft,
-          lastUpdated: '12-12-2022 12:42:00',
-          publishStatus: 'a new status',
-          failureMessage: ''
-        };
-        const publishStatus1 = {
-          courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-          publishCourtListType: PublishCourtListType.Warn,
-          lastUpdated: '12-12-2022 12:42:00',
-          publishStatus: 'a new status',
-          failureMessage: ''
-        };
-        const publishStatus2 = {
-          courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-          publishCourtListType: PublishCourtListType.Draft,
-          lastUpdated: '12-12-2022 12:42:00',
-          publishStatus: 'a new status',
-          failureMessage: ''
-        };
-
-        const publishStatuses = [publishStatus1, publishStatus2];
-        const inputAction = new GetPublishListStatusAction(publishStatusRequested);
-        const outputAction = new GetPublishListStatusSuccessAction(publishStatuses);
-        actions$ = hot('-a--', { a: inputAction });
-        const publishStatusListObs = cold('-b|', { b: publishStatuses });
-        const expected$ = cold('--c-', { c: outputAction });
-        retrieveLatestCourtListStatus.and.returnValue(publishStatusListObs);
-        expect(effects.getLatestCourtListStatus$).toBeObservable(expected$);
-      });
     });
   });
 
@@ -2654,54 +2390,6 @@ describe('Hearing effects', () => {
         deleteListingNote.and.returnValue(response$);
         expect(effects.deleteListingNote$).toBeObservable(expected$);
       });
-    });
-  });
-
-  describe('downloadUpcomingHearings$', () => {
-    it('should download upcoming hearings report', () => {
-      store.dispatch(
-        ReferenceDataActions.loadOrganisationUnitsSuccess({
-          organisationUnits: [
-            {
-              id: 'organisationUnitId',
-              oucodeL3Name: 'Test Court Centre'
-            } as OrganisationUnit
-          ]
-        })
-      );
-      const testBlob = new Blob(['textstream'], { type: 'text/csv' });
-      const options = {
-        startDate: '2020-01-01',
-        courtCentreId: 'organisationUnitId'
-      };
-      const inputAction = downloadUpcomingHearingsAction({ options });
-
-      actions$ = hot(' -a', { a: inputAction });
-      const download$ = cold(' -(b|)   ', { b: testBlob });
-      const expected$ = cold('--x', { x: downloadUpcomingHearingsSuccessAction() });
-
-      downloadUpcomingHearings.and.returnValue(download$);
-
-      expect(effects.downloadUpcomingHearings$).toBeObservable(expected$);
-      expect(downloadUpcomingHearings).toHaveBeenCalledWith(inputAction.options);
-      expect(FileSaver.saveAs).toHaveBeenCalledWith(
-        testBlob,
-        'Upcoming Hearings - Test Court Centre.csv'
-      );
-    });
-
-    it('should handle an api error from upcoming hearing download', () => {
-      const error = { status: 500 };
-      const apiError = new ApiError(error);
-      const inputAction = downloadUpcomingHearingsAction({ options: selectedOptionsMock });
-
-      actions$ = hot('-a-', { a: inputAction });
-      const downloadUpcomingHearings$ = cold('-#', null, error);
-      const expected$ = cold('--b', { b: apiError });
-
-      downloadUpcomingHearings.and.returnValue(downloadUpcomingHearings$);
-
-      expect(effects.downloadUpcomingHearings$).toBeObservable(expected$);
     });
   });
 });

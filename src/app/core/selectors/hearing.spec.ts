@@ -16,12 +16,7 @@ import {
   getUnAllocatedCasesPerHearing
 } from '../selectors/hearing';
 import { Hearing } from '../model/';
-import {
-  HearingSchedule,
-  PaginatedHearings,
-  PublishCourtListType,
-  UnallocatedHearings
-} from '../model/hearing';
+import { HearingSchedule, PaginatedHearings, UnallocatedHearings } from '../model/hearing';
 import { editAllocationError, hearingByDefendants } from '../../../mock-data/test-fixtures';
 import { TypeOfListSummary } from '../../unscheduled-listings/unscheduled-listings.interfaces';
 import { CaseNote } from '../../allocate-hearing/allocate-hearing.interfaces';
@@ -233,28 +228,6 @@ describe('hearing selectors', () => {
       store.select(fromSelectors.getAvailableHearings).subscribe(value => (result = value));
 
       expect(result).toEqual([]);
-    });
-  });
-
-  describe('Get Publish Court List Statuses', () => {
-    const draftStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Final,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-    const statuses = [draftStatus];
-    beforeEach(() => {
-      store.dispatch(new fromActions.GetPublishListStatusSuccessAction(statuses));
-    });
-
-    it('should return the state of all the published statuses', () => {
-      let result;
-
-      store.select(fromSelectors.getPublishCourtListStatuses).subscribe(value => (result = value));
-
-      expect(result).toEqual(statuses);
     });
   });
 

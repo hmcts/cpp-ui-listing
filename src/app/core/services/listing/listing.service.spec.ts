@@ -11,12 +11,9 @@ import {
   ExtendedJudicialRole,
   Hearing,
   HearingWithSelectedCourtCentre,
-  ListedCase,
-  PublishCourtListType,
-  PublishStatus
+  ListedCase
 } from '../../model/hearing';
 import { ListingService } from './listing.service';
-import { CourtListType } from '../../../create-a-list/models/mags-publish-list.dto';
 import {
   hearing,
   hearingId,
@@ -24,7 +21,6 @@ import {
   HearingWithCourtCentre,
   judiciaryForHearings,
   mockearchAvailableHearingsFormOptions,
-  mockFilterOptionsForDownloadList,
   mockFilterOptionsForDownloadPrisonList,
   mockFilterOptionsForTests,
   mockFilterOptionsUnallocated,
@@ -146,67 +142,6 @@ describe('ListingService', () => {
             url: '/listing-query-api/query/api/rest/listing/hearings/HEARING_ID',
             requestType: 'application/vnd.listing.search.hearing+json'
           });
-        });
-      });
-    });
-
-    describe('publishCourtListStatus()', () => {
-      it('should publish the court list status', () => {
-        const response$ = cold('-x|');
-        const expected$ = cold('-x|');
-
-        (http.command as jasmine.Spy).and.returnValue(response$);
-
-        const body: PublishStatus = {
-          courtCentreId: 'courtCentreId',
-          startDate: new Date().toISOString(),
-          endDate: new Date().toISOString(),
-          publishCourtListType: PublishCourtListType.Final
-        };
-        const command$ = service.publishCourtListStatus(body);
-
-        expect(command$).toBeObservable(expected$);
-        expect(http.command as jasmine.Spy).toHaveBeenCalledWith({
-          url: `/listing-command-api/command/api/rest/listing/publishCourtList/courtCentreId`,
-          requestType: 'application/vnd.listing.command.publish-court-list+json',
-          body: {
-            ...body,
-            requestedTime: `${moment().utc().format('YYYY-MM-DDTHH:mm:ss.SSS')}Z`
-          }
-        });
-      });
-    });
-
-    describe('retrieveLatestCourtListStatus()', () => {
-      it('should fetch the latest court list status', () => {
-        const response = {
-          publishCourtListStatuses: { courtCentreId: '*' } as PublishStatus
-        };
-        const response$ = cold('-(a|)', { a: response });
-        const expected$ = cold('-(b|)', {
-          b: response.publishCourtListStatuses
-        });
-
-        (http.query as jasmine.Spy).and.returnValue(response$);
-
-        const params: PublishStatus = {
-          weekCommencing: true,
-          publishDate: new Date().toString(),
-          courtCentreId: 'courtCentreId'
-        };
-        const query$ = service.retrieveLatestCourtListStatus(params);
-        const httpParams = new HttpParams({
-          fromObject: {
-            publishCourtListTypes: 'FIRM,WARN,DRAFT,FINAL',
-            weekCommencing: true,
-            publishDate: new Date().toString()
-          } as any
-        });
-
-        expect(query$).toBeObservable(expected$);
-        expect(http.query as jasmine.Spy).toHaveBeenCalledWith({
-          url: `/listing-query-api/query/api/rest/listing/courtListPublishStatus/courtCentreId?${httpParams.toString()}`,
-          requestType: 'application/vnd.listing.court.list.publish.status+json'
         });
       });
     });
@@ -1219,97 +1154,6 @@ describe('ListingService', () => {
         requestType: 'application/vnd.listing.command.change-judiciary-for-hearings+json',
         successEvent: 'public.listing.judiciary-changed-for-hearings-status',
         body: expectedBody
-      });
-    });
-
-    describe('downloadCourtList', () => {
-      it('should download PUBLIC court list document', () => {
-        const params = toHttpParams(mockFilterOptionsForDownloadList);
-        const httpResponse$ = cold('-a|', { a: 'textstream' });
-        const expected$ = cold('-b|', {
-          b: new Blob(['textstream'], { type: 'application/pdf' })
-        });
-
-        http.query = jasmine.createSpy().and.returnValue(httpResponse$);
-        const query$ = service.downloadCourtList(mockFilterOptionsForDownloadList);
-
-        expect(query$).toBeObservable(expected$);
-
-        expect(http.query).toHaveBeenCalledWith({
-          url: '/courtlistpublishing-service/api/court-list-publish/download',
-          requestType: 'application/vnd.courtlistpublishing-service.download.get+json',
-          responseType: 'blob',
-          params
-        });
-      });
-
-      it('should download Magistrate Ushers court list document', () => {
-        const params = toHttpParams(mockFilterOptionsForDownloadList);
-        const httpResponse$ = cold('-a|', { a: 'textstream' });
-        const expected$ = cold('-b|', {
-          b: new Blob(['textstream'], {
-            type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-          })
-        });
-
-        http.query = jasmine.createSpy().and.returnValue(httpResponse$);
-        const query$ = service.downloadCourtList(mockFilterOptionsForDownloadList);
-
-        expect(query$).toBeObservable(expected$);
-
-        expect(http.query).toHaveBeenCalledWith({
-          url: '/courtlistpublishing-service/api/court-list-publish/download',
-          requestType: 'application/vnd.courtlistpublishing-service.download.get+json',
-          responseType: 'blob',
-          params
-        });
-      });
-
-      it('should download Crown Ushers court list document', () => {
-        const params = toHttpParams(mockFilterOptionsForDownloadList);
-        const httpResponse$ = cold('-a|', { a: 'textstream' });
-        const expected$ = cold('-b|', {
-          b: new Blob(['textstream'], {
-            type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-          })
-        });
-
-        http.query = jasmine.createSpy().and.returnValue(httpResponse$);
-        const query$ = service.downloadCourtList(mockFilterOptionsForDownloadList);
-
-        expect(query$).toBeObservable(expected$);
-
-        expect(http.query).toHaveBeenCalledWith({
-          url: '/courtlistpublishing-service/api/court-list-publish/download',
-          requestType: 'application/vnd.courtlistpublishing-service.download.get+json',
-          responseType: 'blob',
-          params
-        });
-      });
-
-      it('should download ALPHABETICAL court list document', () => {
-        const options = {
-          ...mockFilterOptionsForDownloadList,
-          courtListType: CourtListType.ALPHABETICAL
-        };
-        const params = toHttpParams(options);
-
-        const httpResponse$ = cold('-a|', { a: 'textstream' });
-        const expected$ = cold('-b|', {
-          b: new Blob(['textstream'], { type: 'application/pdf' })
-        });
-
-        http.query = jasmine.createSpy().and.returnValue(httpResponse$);
-        const query$ = service.downloadCourtList(options);
-
-        expect(query$).toBeObservable(expected$);
-
-        expect(http.query).toHaveBeenCalledWith({
-          url: '/courtlistpublishing-service/api/court-list-publish/download',
-          requestType: 'application/vnd.courtlistpublishing-service.download.get+json',
-          responseType: 'blob',
-          params
-        });
       });
     });
 

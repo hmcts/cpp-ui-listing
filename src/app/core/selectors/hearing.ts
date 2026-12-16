@@ -162,9 +162,6 @@ export const getRestrictExpandstatus = (state: AppState) =>
 
 export const getWeekCommencingHearings = (state: AppState) => state.hearings.weekcommencingHearing;
 
-export const getPublishCourtListStatuses = (state: AppState) =>
-  state.hearings.publishCourtListStatuses;
-
 export const getLastAllocatedMagsHearing = (state: AppState) => {
   return {
     hearing: state.hearings.scheduledHearingForAllocation,

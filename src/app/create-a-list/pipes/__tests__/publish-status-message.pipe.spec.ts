@@ -1,5 +1,5 @@
 import { PublishStatusMessagePipe } from '../publish-status-message.pipe';
-import { CourtListType, MagsPublishStatus } from '../../models/mags-publish-list.dto';
+import { CourtListType, PublishOutcome } from '../../models/publish-list.dto';
 
 describe('PublishStatusMessagePipe', () => {
   let pipe: PublishStatusMessagePipe;
@@ -20,8 +20,8 @@ describe('PublishStatusMessagePipe', () => {
     expect(
       pipe.transform({
         listType: CourtListType.STANDARD,
-        publishStatus: MagsPublishStatus.REQUESTED,
-        downloadStatus: MagsPublishStatus.REQUESTED,
+        publishStatus: PublishOutcome.REQUESTED,
+        downloadStatus: PublishOutcome.REQUESTED,
         requestTimedOut: false
       })
     ).toBe('Request to publish Standard list has been sent. Check back or wait to view status.');
@@ -31,8 +31,8 @@ describe('PublishStatusMessagePipe', () => {
     expect(
       pipe.transform({
         listType: CourtListType.STANDARD,
-        publishStatus: MagsPublishStatus.REQUESTED,
-        downloadStatus: MagsPublishStatus.SUCCESSFUL,
+        publishStatus: PublishOutcome.REQUESTED,
+        downloadStatus: PublishOutcome.SUCCESSFUL,
         requestTimedOut: true
       })
     ).toBe("Check back to view Standard list's publish status");
@@ -42,8 +42,8 @@ describe('PublishStatusMessagePipe', () => {
     expect(
       pipe.transform({
         listType: CourtListType.STANDARD,
-        publishStatus: MagsPublishStatus.SUCCESSFUL,
-        downloadStatus: MagsPublishStatus.REQUESTED,
+        publishStatus: PublishOutcome.SUCCESSFUL,
+        downloadStatus: PublishOutcome.REQUESTED,
         requestTimedOut: true
       })
     ).toBe("Check back to view Standard list's PDF generation status");
@@ -53,8 +53,8 @@ describe('PublishStatusMessagePipe', () => {
     expect(
       pipe.transform({
         listType: CourtListType.STANDARD,
-        publishStatus: MagsPublishStatus.REQUESTED,
-        downloadStatus: MagsPublishStatus.REQUESTED,
+        publishStatus: PublishOutcome.REQUESTED,
+        downloadStatus: PublishOutcome.REQUESTED,
         requestTimedOut: true
       })
     ).toBe("Check back to view Standard list's status");
@@ -64,8 +64,8 @@ describe('PublishStatusMessagePipe', () => {
     expect(
       pipe.transform({
         listType: CourtListType.STANDARD,
-        publishStatus: MagsPublishStatus.SUCCESSFUL,
-        downloadStatus: MagsPublishStatus.SUCCESSFUL
+        publishStatus: PublishOutcome.SUCCESSFUL,
+        downloadStatus: PublishOutcome.SUCCESSFUL
       })
     ).toBe('Standard list has been published and ready for download.');
   });
@@ -74,8 +74,8 @@ describe('PublishStatusMessagePipe', () => {
     expect(
       pipe.transform({
         listType: CourtListType.ONLINE_PUBLIC,
-        publishStatus: MagsPublishStatus.FAILED,
-        downloadStatus: MagsPublishStatus.SUCCESSFUL
+        publishStatus: PublishOutcome.FAILED,
+        downloadStatus: PublishOutcome.SUCCESSFUL
       })
     ).toBe(
       'Online public list has not been published. PDF has been generated and available for download.'
@@ -86,8 +86,8 @@ describe('PublishStatusMessagePipe', () => {
     expect(
       pipe.transform({
         listType: CourtListType.STANDARD,
-        publishStatus: MagsPublishStatus.SUCCESSFUL,
-        downloadStatus: MagsPublishStatus.FAILED
+        publishStatus: PublishOutcome.SUCCESSFUL,
+        downloadStatus: PublishOutcome.FAILED
       })
     ).toBe('Standard list has been published. PDF has not been generated.');
   });
@@ -96,8 +96,8 @@ describe('PublishStatusMessagePipe', () => {
     expect(
       pipe.transform({
         listType: CourtListType.STANDARD,
-        publishStatus: MagsPublishStatus.FAILED,
-        downloadStatus: MagsPublishStatus.FAILED
+        publishStatus: PublishOutcome.FAILED,
+        downloadStatus: PublishOutcome.FAILED
       })
     ).toBe('Standard list has not been published. PDF has not been generated.');
   });
@@ -106,18 +106,33 @@ describe('PublishStatusMessagePipe', () => {
     expect(
       pipe.transform({
         listType: CourtListType.ONLINE_PUBLIC,
-        publishStatus: MagsPublishStatus.SUCCESSFUL,
-        downloadStatus: MagsPublishStatus.SUCCESSFUL
+        publishStatus: PublishOutcome.SUCCESSFUL,
+        downloadStatus: PublishOutcome.SUCCESSFUL
       })
     ).toBe('Online public list has been published and ready for download.');
+  });
+
+  it.each([
+    [CourtListType.DRAFT, 'Draft list'],
+    [CourtListType.FINAL, 'Final list'],
+    [CourtListType.WARN, 'Advance list'],
+    [CourtListType.FIRM, 'Firm list']
+  ])('should use the Crown display name for %s', (listType, displayName) => {
+    expect(
+      pipe.transform({
+        listType,
+        publishStatus: PublishOutcome.SUCCESSFUL,
+        downloadStatus: PublishOutcome.SUCCESSFUL
+      })
+    ).toBe(`${displayName} has been published and ready for download.`);
   });
 
   it('should fallback to raw listType for unmapped CourtListType', () => {
     expect(
       pipe.transform({
         listType: CourtListType.ALPHABETICAL,
-        publishStatus: MagsPublishStatus.SUCCESSFUL,
-        downloadStatus: MagsPublishStatus.SUCCESSFUL
+        publishStatus: PublishOutcome.SUCCESSFUL,
+        downloadStatus: PublishOutcome.SUCCESSFUL
       })
     ).toBe('ALPHABETICAL has been published and ready for download.');
   });

@@ -1,5 +1,7 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NgForm } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { OrganisationUnit, PublicHoliday } from '@cpp/reference-data';
 import { provideStore } from '@ngrx/store';
 import { reducers } from '../../core/reducers';
@@ -9,6 +11,7 @@ import { CreateListFilterComponent } from './create-list-filter.component';
   template: `
     <create-list-filter
       [hasCpsAccessOnly]="hasCpsAccessOnly"
+      [publicHolidays]="publicHolidays"
       (formErrors)="formErrors($event)"
       (onSubmit)="onSubmit($event)"
       (selectCourtCentre)="onSelectCourtCentre($event)"
@@ -20,13 +23,43 @@ import { CreateListFilterComponent } from './create-list-filter.component';
 class TestHostComponent {
   formErrors = jest.fn();
   hasCpsAccessOnly = false;
+  publicHolidays: PublicHoliday[] = [];
   onSelectCourtCentre = jest.fn();
   onSubmit = jest.fn();
 }
 
+const crownCourt = {
+  id: 'A',
+  oucodeL1Name: 'Crown Courts',
+  oucodeL3Name: 'Court centre',
+  oucodeL1Code: 'C',
+  courtrooms: [
+    { id: 'courtroomId1', courtroomName: 'A' },
+    { id: 'courtroomId2', courtroomName: 'B' }
+  ]
+} as OrganisationUnit;
+
+const magistratesCourt = {
+  id: 'A',
+  oucodeL1Name: "Magistrates' Courts",
+  oucodeL3Name: 'Court centre',
+  oucodeL1Code: 'B',
+  courtrooms: [{ id: 'courtroomId3', courtroomName: 'C' }]
+} as OrganisationUnit;
+
 describe('CreateListFilterComponent', () => {
   let component: CreateListFilterComponent;
   let fixture: ComponentFixture<TestHostComponent>;
+
+  const courtroomSelect = () =>
+    fixture.debugElement.query(By.css('pdk-select[name="courtroomId"]'));
+  const formValue = () =>
+    fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm).value;
+
+  const render = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -52,38 +85,64 @@ describe('CreateListFilterComponent', () => {
   });
 
   it('should set the courtroomOptions when an organisation unit is selected', () => {
-    component.handleOrganisationUnitChange({
-      courtrooms: [
-        {
-          id: 'courtroomId1',
-          courtroomName: 'A'
-        },
-        {
-          id: 'courtroomId2',
-          courtroomName: 'B'
-        }
-      ]
-    } as OrganisationUnit);
+    component.handleOrganisationUnitChange(crownCourt);
 
-    expect(component.courtroomOptions).toEqual([
-      { label: 'All Courtrooms', value: '', selected: true },
+    expect(component.courtroomOptions()).toEqual([
+      { label: 'All Courtrooms', value: '' },
       { label: 'A', value: 'courtroomId1' },
       { label: 'B', value: 'courtroomId2' }
     ]);
+  });
 
-    component.handleOrganisationUnitChange(null);
+  it('should reset the courtroom when the organisation unit changes', () => {
+    component.handleOrganisationUnitChange(crownCourt);
+    component.courtroomId.set('courtroomId1');
 
-    expect(component.courtroomOptions).toEqual([]);
+    component.handleOrganisationUnitChange(magistratesCourt);
+
+    expect(component.courtroomId()).toBe('');
+  });
+
+  it('should show the courtroom select for a Magistrates court', async () => {
+    component.handleOrganisationUnitChange(magistratesCourt);
+    await render();
+
+    expect(courtroomSelect()).toBeTruthy();
+  });
+
+  it('should not show the courtroom select for a Crown court until a date type is chosen', async () => {
+    component.handleOrganisationUnitChange(crownCourt);
+    await render();
+
+    expect(courtroomSelect()).toBeNull();
+  });
+
+  it('should allow a courtroom to be selected for a Crown court fixed date', async () => {
+    component.handleOrganisationUnitChange(crownCourt);
+    component.dateType.set('FIXED');
+    component.courtroomId.set('courtroomId2');
+    await render();
+
+    expect(courtroomSelect()).toBeTruthy();
+    expect(formValue().courtroomId).toBe('courtroomId2');
+  });
+
+  it('should not allow a courtroom to be selected for a Crown court week commencing', async () => {
+    component.handleOrganisationUnitChange(crownCourt);
+    component.dateType.set('FIXED');
+    component.courtroomId.set('courtroomId2');
+    await render();
+
+    component.dateType.set('WEEK_COMMENCING');
+    await render();
+
+    expect(courtroomSelect()).toBeNull();
+    expect(formValue().courtroomId).toBeUndefined();
   });
 
   it('should submit a Magistrates search', () => {
     component.handleFormSubmit({
-      organisationUnit: {
-        id: 'A',
-        oucodeL1Name: "Magistrates' Courts",
-        oucodeL3Name: 'Court centre',
-        oucodeL1Code: 'B'
-      } as OrganisationUnit,
+      organisationUnit: magistratesCourt,
       courtroomId: 'B',
       date: '2020-01-01'
     });
@@ -101,12 +160,7 @@ describe('CreateListFilterComponent', () => {
 
   it('should submit a Crown Court search with fixed date values', () => {
     component.handleFormSubmit({
-      organisationUnit: {
-        id: 'A',
-        oucodeL1Name: 'Crown Courts',
-        oucodeL3Name: 'Court centre',
-        oucodeL1Code: 'C'
-      } as OrganisationUnit,
+      organisationUnit: crownCourt,
       dateType: 'FIXED',
       date: '2020-01-10'
     });
@@ -122,14 +176,27 @@ describe('CreateListFilterComponent', () => {
     });
   });
 
+  it('should submit a Crown Court search with fixed date and courtroom values', () => {
+    component.handleFormSubmit({
+      organisationUnit: crownCourt,
+      dateType: 'FIXED',
+      date: '2020-01-10',
+      courtroomId: 'courtroomId1'
+    });
+
+    expect(fixture.componentInstance.onSubmit).toHaveBeenCalledWith({
+      courtCentreId: 'A',
+      courtCentre: 'Court centre',
+      courtRoomId: 'courtroomId1',
+      startDate: '2020-01-10',
+      endDate: '2020-01-10',
+      isCrownCourt: true
+    });
+  });
+
   it('should submit a Crown Court search with week commencing date values', () => {
     component.handleFormSubmit({
-      organisationUnit: {
-        id: 'A',
-        oucodeL1Name: 'Crown Courts',
-        oucodeL3Name: 'Court centre',
-        oucodeL1Code: 'C'
-      } as OrganisationUnit,
+      organisationUnit: crownCourt,
       dateType: 'WEEK_COMMENCING',
       date: '2020-01-10'
     });
@@ -145,54 +212,25 @@ describe('CreateListFilterComponent', () => {
     });
   });
 
-  it('should submit a Crown Court search with week commencing date falling on bank holiday', () => {
-    component.futurePublicHolidays = [{ date: '2023-08-28' } as PublicHoliday];
-    component.handleFormSubmit({
-      organisationUnit: {
-        id: 'A',
-        oucodeL1Name: 'Crown Courts',
-        oucodeL3Name: 'Court centre',
-        oucodeL1Code: 'C'
-      } as OrganisationUnit,
-      dateType: 'WEEK_COMMENCING',
-      date: '2023-08-28'
-    });
-
-    expect(fixture.componentInstance.formErrors).toHaveBeenCalledWith(null);
-    expect(fixture.componentInstance.onSubmit).toHaveBeenCalledWith({
-      courtCentreId: 'A',
-      courtCentre: 'Court centre',
-      courtRoomId: undefined,
-      startDate: '2023-08-29',
-      endDate: '2023-09-03',
-      isCrownCourt: true
-    });
-  });
-
-  it('should submit a Crown Court search with week commencing date falling on consecutive bank holidays', () => {
-    component.futurePublicHolidays = [
-      { date: '2023-12-25' },
-      { date: '2023-12-26' },
-      { date: '2023-12-27' }
+  it('should submit a Crown Court search with week commencing date falling on bank holidays', () => {
+    fixture.componentInstance.publicHolidays = [
+      { date: '2098-12-29' },
+      { date: '2098-12-30' }
     ] as PublicHoliday[];
+    fixture.detectChanges();
+
     component.handleFormSubmit({
-      organisationUnit: {
-        id: 'A',
-        oucodeL1Name: 'Crown Courts',
-        oucodeL3Name: 'Court centre',
-        oucodeL1Code: 'C'
-      } as OrganisationUnit,
+      organisationUnit: crownCourt,
       dateType: 'WEEK_COMMENCING',
-      date: '2023-12-26'
+      date: '2098-12-30'
     });
 
-    expect(fixture.componentInstance.formErrors).toHaveBeenCalledWith(null);
     expect(fixture.componentInstance.onSubmit).toHaveBeenCalledWith({
       courtCentreId: 'A',
       courtCentre: 'Court centre',
       courtRoomId: undefined,
-      startDate: '2023-12-28',
-      endDate: '2023-12-31',
+      startDate: '2098-12-31',
+      endDate: '2099-01-04',
       isCrownCourt: true
     });
   });

@@ -1,9 +1,9 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { MagsPublishStatus } from '../models/mags-publish-list.dto';
+import { PublishOutcome } from '../models/publish-list.dto';
 
 interface PublishStatusTitleInput {
-  publishStatus: MagsPublishStatus;
-  downloadStatus: MagsPublishStatus;
+  publishStatus: PublishOutcome;
+  downloadStatus: PublishOutcome;
   requestTimedOut?: boolean;
 }
 
@@ -15,44 +15,38 @@ export class PublishStatusTitlePipe implements PipeTransform {
     }
     const { publishStatus, downloadStatus, requestTimedOut } = value;
     if (
-      publishStatus === MagsPublishStatus.REQUESTED &&
-      downloadStatus === MagsPublishStatus.REQUESTED &&
+      publishStatus === PublishOutcome.REQUESTED &&
+      downloadStatus === PublishOutcome.REQUESTED &&
       !requestTimedOut
     ) {
       return 'Request sent successfully';
     }
     if (
-      publishStatus === MagsPublishStatus.SUCCESSFUL &&
-      downloadStatus === MagsPublishStatus.SUCCESSFUL
+      publishStatus === PublishOutcome.SUCCESSFUL &&
+      downloadStatus === PublishOutcome.SUCCESSFUL
     ) {
       return 'Publish successful';
     }
-    if (
-      publishStatus === MagsPublishStatus.FAILED &&
-      downloadStatus === MagsPublishStatus.SUCCESSFUL
-    ) {
+    if (publishStatus === PublishOutcome.FAILED && downloadStatus === PublishOutcome.SUCCESSFUL) {
       return 'Publish failed and PDF generated';
     }
-    if (
-      publishStatus === MagsPublishStatus.SUCCESSFUL &&
-      downloadStatus === MagsPublishStatus.FAILED
-    ) {
+    if (publishStatus === PublishOutcome.SUCCESSFUL && downloadStatus === PublishOutcome.FAILED) {
       return 'Publish successful and PDF not generated';
     }
-    if (publishStatus === MagsPublishStatus.FAILED && downloadStatus === MagsPublishStatus.FAILED) {
+    if (publishStatus === PublishOutcome.FAILED && downloadStatus === PublishOutcome.FAILED) {
       return 'Publish unsuccessful and PDF not generated';
     }
     if (
       requestTimedOut &&
-      publishStatus === MagsPublishStatus.REQUESTED &&
-      downloadStatus !== MagsPublishStatus.REQUESTED
+      publishStatus === PublishOutcome.REQUESTED &&
+      downloadStatus !== PublishOutcome.REQUESTED
     ) {
       return 'Publish request is still being processed';
     }
     if (
       requestTimedOut &&
-      downloadStatus === MagsPublishStatus.REQUESTED &&
-      publishStatus !== MagsPublishStatus.REQUESTED
+      downloadStatus === PublishOutcome.REQUESTED &&
+      publishStatus !== PublishOutcome.REQUESTED
     ) {
       return 'PDF generation is still being processed';
     }

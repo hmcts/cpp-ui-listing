@@ -47,7 +47,6 @@ describe('CreatePrisonListContainer', () => {
     restrictedHearing: null,
     restrictListExpanded: null,
     weekcommencingHearing: null,
-    publishCourtListStatuses: null,
     scheduledHearingForAllocation: null,
     hearingSchedule: null
   } as HearingState;
@@ -87,7 +86,7 @@ describe('CreatePrisonListContainer', () => {
       referenceData: refefenceDataState,
       usersGroups: usersGroupsState
     };
-    selectSpy = jasmine.createSpy('select').and.callFake((selectorFunc) => {
+    selectSpy = jasmine.createSpy('select').and.callFake(selectorFunc => {
       return of(selectorFunc.call(store, state));
     });
     titleServiceSpy = jasmine.createSpy('setTile');

@@ -23,14 +23,10 @@
   </ol>
   }
 </div>
-@if (publishCourtListMessage) {
-<pdk-alert pdk-margin-top="1" pdk-margin-bottom="1" icon="true" type="success">
-  {{publishCourtListMessage}}
-</pdk-alert>
-} @if (magsPublishStatusesWithAlert()?.length > 0 && !crownCourtSelected) {
+@let statusesWithAlert = publishStatusesWithAlert(); @if (statusesWithAlert.length > 0) {
 <pdk-grid container>
   <pdk-grid two-thirds>
-    <mags-publish-statuses [statuses]="magsPublishStatusesWithAlert()" />
+    <publish-statuses [statuses]="statusesWithAlert" />
   </pdk-grid>
 </pdk-grid>
 }
@@ -170,24 +166,27 @@
   </span>
   } @else {
   <span role="status" pdk-visually-hidden>No hearings listed</span>
-  } @if (isSubmitted) {
+  } @if (isSubmitted) { @let hasHearings = hearingsByDateAndRoom.length > 0 ||
+  weekHearingsByDateAndRoom.length > 0; @let publishStatuses = courtListStore.statuses(); @let
+  actions = { isCrownCourt: crownCourtSelected, isWeekCommencing: weekCommencingSelected,
+  courtroomSelected: !!listSelection.courtroomId, hasHearings: hasHearings, restrictionsExist:
+  restrictionsExist, statuses: publishStatuses, isHmctsUser: (isHmctsUser$ | async) } | listActions;
   <pdk-grid one-third>
-    <download-list
-      [selectedOptions]="selectedOptions"
-      [selectedCourtCentre]="selectedCourtCentre"
-      [restrictionsExist]="restrictionsExist"
-      [crownSelected]="crownSelected"
-      [publishCourtListsStatuses]="publishCourtListsStatuses$ | async "
-      [magsPublishStatuses]="magsCourtListPublishStore.statuses() ?? []"
-      [hearingsByDateAndRoom]="hearingsByDateAndRoom"
-      [weekHearingsByDateAndRoom]="weekHearingsByDateAndRoom"
-      [isHmctsUser]="isHmctsUser$ | async"
-      [magPublishListPermissions]="expectedPermissions.publicCourtList"
-      (onListPublished)="onListPublished($event)"
-      (onMagsPublishList)="publishMagsCourtList($event.listType)"
-      (onDownloadMagsPublishedList)="downloadMagsPublishedList($event)"
-    >
-    </download-list>
+    @if (hasHearings) {
+    <list-selection-summary [selection]="listSelection" />
+    } @if (actions.publish.length) {
+    <publish-list
+      [actions]="actions.publish"
+      [statuses]="publishStatuses"
+      [permission]="expectedPermissions.publicCourtList"
+      (publish)="publishCourtList($event)"
+      (downloadPublished)="downloadPublishedList($event)"
+    />
+    } @if (actions.downloads.length) {
+    <download-list [actions]="actions.downloads" (download)="downloadList($event)" />
+    } @if (actions.upcomingHearingsReport) {
+    <report-list (downloadUpcomingHearings)="downloadUpcomingHearings()" />
+    }
   </pdk-grid>
   }
 </pdk-grid>

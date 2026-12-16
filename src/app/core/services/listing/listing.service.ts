@@ -19,7 +19,6 @@ import {
   SequenceHearing
 } from '../../model';
 import {
-  PublishStatus,
   JurisdictionType,
   ExtendedJudicialRole,
   PaginatedHearingResponse,
@@ -41,13 +40,10 @@ import { HearingAllocationPayload, RemoveHearingPayload } from '../../../court-c
 import { HttpBackgroundQueryOptions } from '../../http/http-service';
 import { ListingNote } from '@cpp/scheduling';
 import { CPPDate } from '../../util';
-import { DownloadListRequest } from '../../../create-a-list/models/mags-publish-list.dto';
 
 @Injectable()
 export class ListingService {
   private readonly cppDate = inject(CPPDate);
-  private PUBLISH_DATE_FORMAT = 'YYYY-MM-DDTHH:mm:ss.SSS';
-  private ALL_PUBLISH_LISTS = 'FIRM,WARN,DRAFT,FINAL';
   private TYPE_OF_LIST_OPTIONS: TypeOfListSummary[] = [
     {
       value: 'c98cb51f-8639-49c1-91f0-a7e820c34355',
@@ -548,18 +544,6 @@ export class ListingService {
     });
   }
 
-  downloadCourtList(options: DownloadListRequest) {
-    const params = this.toHttpParams(options);
-    return this.api
-      .query<Blob>({
-        url: '/courtlistpublishing-service/api/court-list-publish/download',
-        requestType: 'application/vnd.courtlistpublishing-service.download.get+json',
-        responseType: 'blob',
-        params
-      })
-      .pipe(map(response => new Blob([response], { type: response.type })));
-  }
-
   updateCourtRestrictionsSync(courtRestriction: CourtRestriction) {
     const body = courtRestriction;
     return this.api.commandSync({
@@ -568,43 +552,6 @@ export class ListingService {
       successEvent: 'public.listing.court-list-restricted',
       body
     });
-  }
-
-  publishCourtListStatus(publishStatus: PublishStatus): Observable<unknown> {
-    const requestedTime = `${moment().utc().format(this.PUBLISH_DATE_FORMAT)}Z`;
-    const body = {
-      courtCentreId: publishStatus.courtCentreId,
-      startDate: publishStatus.startDate,
-      endDate: publishStatus.endDate,
-      publishCourtListType: publishStatus.publishCourtListType,
-      sendNotificationToParties: publishStatus.sendNotificationToParties,
-      requestedTime
-    };
-
-    return this.api.command({
-      url: `/listing-command-api/command/api/rest/listing/publishCourtList/${publishStatus.courtCentreId}`,
-      requestType: 'application/vnd.listing.command.publish-court-list+json',
-      body
-    });
-  }
-
-  retrieveLatestCourtListStatus(
-    publishStatusQuery: PublishStatus
-  ): Observable<{ publishCourtListStatuses: PublishStatus }> {
-    const opt = {
-      publishCourtListTypes: this.ALL_PUBLISH_LISTS,
-      weekCommencing: publishStatusQuery.weekCommencing,
-      publishDate: publishStatusQuery.publishDate
-    };
-    const httpParams = this.toHttpParams(opt);
-    return this.api
-      .query<{ publishCourtListStatuses: any }>({
-        url: `/listing-query-api/query/api/rest/listing/courtListPublishStatus/${
-          publishStatusQuery.courtCentreId
-        }?${httpParams.toString()}`,
-        requestType: 'application/vnd.listing.court.list.publish.status+json'
-      })
-      .pipe(map(res => res.publishCourtListStatuses));
   }
 
   getCaseNotesForCases(caseIds: string[]): Observable<Record<string, CaseNote[]>> {

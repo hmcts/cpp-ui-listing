@@ -284,21 +284,6 @@ export interface CourtRestriction {
   restrictCourtList: boolean;
 }
 
-export interface PublishStatus {
-  courtCentreId?: string;
-  publishCourtListType?: PublishCourtListType;
-  lastUpdated?: string;
-  publishStatus?: string;
-  failureMessage?: string;
-  startDate?: string;
-  endDate?: string;
-  publishCourtListTypes?: string;
-  displayDate?: string;
-  publishDate?: string;
-  weekCommencing?: boolean;
-  sendNotificationToParties?: boolean;
-}
-
 export interface SearchAvailableHearingsFormOptions {
   hearingId: string;
   jurisdictionType: JurisdictionType;
@@ -311,24 +296,6 @@ export enum SearchCriteriaAvailableHearingsType {
   CASE_IN_HEARING = 'CASE_IN_HEARING',
   MATCHED_DEFENDANTS = 'MATCHED_DEFENDANTS'
 }
-export enum PublishCourtListType {
-  Firm = 'FIRM',
-  Warn = 'WARN',
-  Draft = 'DRAFT',
-  Final = 'FINAL'
-}
-
-const PUBLISH_COURT_LIST_TYPE_LABELS: Record<PublishCourtListType, string> = {
-  [PublishCourtListType.Firm]: 'firm',
-  [PublishCourtListType.Warn]: 'advance',
-  [PublishCourtListType.Draft]: 'draft',
-  [PublishCourtListType.Final]: 'final'
-};
-
-export function getPublishCourtListLabel(listType: string): string {
-  return PUBLISH_COURT_LIST_TYPE_LABELS[listType?.toUpperCase()] ?? listType?.toLowerCase();
-}
-
 export type JurisdictionType = 'MAGISTRATES' | 'CROWN';
 
 export const DEFAULT_PAGINATION_ITEMS_PER_PAGE = 50;

@@ -1,13 +1,15 @@
 import {
-  MagsPublishStatusDto,
-  MagsPublishStatus,
-  MagsPublishListRequest,
+  DownloadListRequest,
+  PublishStatusDto,
+  PublishOutcome,
+  PublishListRequest,
   CourtListType,
-  MagsPublishListStatusRequestParams
-} from './mags-publish-list.dto';
-import { MagsPublishListVM } from './mags-publish-list.vm';
+  PublishListStatusRequestParams
+} from './publish-list.dto';
+import { PublishListVM } from './publish-list.vm';
+import { ListSelection } from './list-selection';
 
-export function magsPublishListStatusVmAdapter(dto: MagsPublishStatusDto): MagsPublishListVM {
+export function publishListStatusVmAdapter(dto: PublishStatusDto): PublishListVM {
   return {
     publishRequestId: dto.courtListId,
     courtCentreId: dto.courtCentreId,
@@ -15,15 +17,18 @@ export function magsPublishListStatusVmAdapter(dto: MagsPublishStatusDto): MagsP
     downloadStatus: dto.fileStatus,
     lastUpdated: dto.lastUpdated,
     fileId: dto.fileId,
+    version: dto.publishCount,
     listType: dto.courtListType
   };
 }
 
 export {
-  MagsPublishStatusDto,
-  MagsPublishStatus,
-  MagsPublishListVM,
-  MagsPublishListRequest,
+  DownloadListRequest,
+  ListSelection,
+  PublishStatusDto,
+  PublishOutcome,
+  PublishListVM,
+  PublishListRequest,
   CourtListType,
-  MagsPublishListStatusRequestParams
+  PublishListStatusRequestParams
 };

@@ -1,5 +1,3 @@
-import baseMoment from 'moment';
-import { extendMoment } from 'moment-range';
 import {
   sequenceMock,
   validHearingMock1,
@@ -11,12 +9,10 @@ import {
   ClearUnallocatedHearingsAction,
   ClearUnscheduledHearingsAction,
   CourtRestrictionSuccessAction,
-  GetPublishListStatusSuccessAction,
   ListUnallocatedHearingsSuccessAction,
   ListUnscheduledHearingsSuccessAction,
   SearchAllocatedHearingsSuccessAction,
   SequenceHearingSuccessAction,
-  SetPublishListStatusSuccessAction,
   WeekCommencingHearingSearchSuccessAction,
   setEditAllocationError,
   setHearingToEditAllocation
@@ -24,15 +20,12 @@ import {
 import { Hearing, JudicialRoleType, LastAllocatedHearing } from '../model';
 import { CourtRestriction } from '../model/';
 import { hearingLegacyReducer, HearingState } from './';
-import { PaginatedHearings, PublishCourtListType, UnallocatedHearings } from '../model/hearing';
+import { PaginatedHearings, UnallocatedHearings } from '../model/hearing';
 import { hearingReducer } from './hearing';
 import { JudicialMember } from '@cpp/reference-data';
 import { ValidationError } from '@cpp/pdk';
 import { testHearing } from '../effects/mocks';
 
-// we cast as any because there is a problem with Es6 moment range
-// see https://github.com/rotaready/moment-range/issues/263 for more details
-const moment = extendMoment(baseMoment as any);
 describe('hearingReducer', () => {
   const mockedHearingState = {
     unscheduled: { hearings: [], pagination: { currentPage: 1, totalNumber: 2 } },
@@ -43,7 +36,6 @@ describe('hearingReducer', () => {
     restrictListExpanded: null,
     available: null,
     weekcommencingHearing: null,
-    publishCourtListStatuses: null,
     scheduledHearingForAllocation: null,
     hearingSchedule: null,
     editAllocationError: null
@@ -111,7 +103,6 @@ describe('hearingReducer', () => {
       restrictListExpanded: null,
       available: null,
       weekcommencingHearing: null,
-      publishCourtListStatuses: null,
       scheduledHearingForAllocation: null,
       hearingSchedule: null
     } as HearingState;
@@ -133,7 +124,6 @@ describe('hearingReducer', () => {
       restrictListExpanded: null,
       available: null,
       weekcommencingHearing: null,
-      publishCourtListStatuses: null,
       scheduledHearingForAllocation: null,
       hearingSchedule: null
     } as HearingState;
@@ -165,7 +155,6 @@ describe('hearingReducer', () => {
       restrictListExpanded: null,
       available: null,
       weekcommencingHearing: null,
-      publishCourtListStatuses: null,
       scheduledHearingForAllocation: null,
       hearingSchedule: null
     } as HearingState;
@@ -183,7 +172,6 @@ describe('hearingReducer', () => {
       restrictListExpanded: null,
       available: null,
       weekcommencingHearing: null,
-      publishCourtListStatuses: null,
       scheduledHearingForAllocation: null,
       hearingSchedule: null
     } as HearingState;
@@ -224,7 +212,6 @@ describe('hearingReducer', () => {
       restrictListExpanded: null,
       available: null,
       weekcommencingHearing: null,
-      publishCourtListStatuses: null,
       scheduledHearingForAllocation: null,
       hearingSchedule: null
     } as HearingState;
@@ -273,152 +260,6 @@ describe('hearingReducer', () => {
       } as PaginatedHearings)
     );
     expect(actual.weekcommencingHearing.hearings[0].id).toBe(validHearingMock1.id);
-  });
-
-  it('should get Court List Publish statuses on GetPublishListStatusSuccessAction ', () => {
-    const state = {
-      ...mockedHearingState,
-      publishCourtListStatuses: []
-    };
-    const warnStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Warn,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-    const firmStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Firm,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-    const finalStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Final,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-
-    const draftStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Final,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-    const statusItems = [warnStatus, firmStatus, finalStatus, draftStatus];
-    const actual = hearingLegacyReducer(state, new GetPublishListStatusSuccessAction(statusItems));
-    expect(actual.publishCourtListStatuses.length).toBe(4);
-  });
-
-  it('should update Court List Publish status on SetPublishListStatusSuccessAction ', () => {
-    const state = {
-      ...mockedHearingState,
-      publishCourtListStatuses: [
-        {
-          courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-          publishCourtListType: PublishCourtListType.Warn,
-          lastUpdated: '12-12-2022 12:12:00',
-          publishStatus: '',
-          failureMessage: ''
-        }
-      ]
-    };
-    const optomisticStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Warn,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'a new status',
-      failureMessage: ''
-    };
-
-    const actual = hearingLegacyReducer(
-      state,
-      new SetPublishListStatusSuccessAction(optomisticStatus)
-    );
-    let nowMoment = moment().utc().format();
-    nowMoment = nowMoment.substring(0, nowMoment.lastIndexOf(':'));
-    const lastUpdatedStateValue = actual.publishCourtListStatuses[0].lastUpdated;
-    const stateValueWithoutSeconds = lastUpdatedStateValue.substring(
-      0,
-      lastUpdatedStateValue.lastIndexOf(':')
-    );
-    expect(stateValueWithoutSeconds).toBe(nowMoment);
-  });
-
-  it('should update the correct status statuses on SetPublishListStatusSuccessAction ', () => {
-    const state = {
-      ...mockedHearingState,
-      publishCourtListStatuses: []
-    };
-    const warnStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Warn,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-    const firmStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Firm,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-    const finalStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Final,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-
-    const draftStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Final,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS',
-      failureMessage: ''
-    };
-    const publishCourtListStatuses = [warnStatus, firmStatus, finalStatus, draftStatus];
-    const stateWithPublishListStatus = { ...state, publishCourtListStatuses };
-    const newDraftStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Draft,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS FOR NEW DRAFT STATUS',
-      failureMessage: ''
-    };
-    const actual = hearingLegacyReducer(
-      stateWithPublishListStatus,
-      new SetPublishListStatusSuccessAction(newDraftStatus)
-    );
-
-    const updatedDraftStatus = actual.publishCourtListStatuses.find(
-      (s) => s.publishCourtListType === PublishCourtListType.Draft
-    );
-    expect(updatedDraftStatus.publishStatus).toBe('SUCCESS FOR NEW DRAFT STATUS');
-
-    const newFinalStatus = {
-      courtCentreId: '820f5545-0067-4ed3-94f3-e46220154f90',
-      publishCourtListType: PublishCourtListType.Final,
-      lastUpdated: '12-12-2022 12:42:00',
-      publishStatus: 'SUCCESS FOR NEW FINAL STATUS',
-      failureMessage: ''
-    };
-
-    const actualAfterFinal = hearingLegacyReducer(
-      stateWithPublishListStatus,
-      new SetPublishListStatusSuccessAction(newFinalStatus)
-    );
-    const updatedFinalStatus = actualAfterFinal.publishCourtListStatuses.find(
-      (s) => s.publishCourtListType === PublishCourtListType.Final
-    );
-
-    expect(updatedFinalStatus.publishStatus).toBe('SUCCESS FOR NEW FINAL STATUS');
   });
 
   it('should update editAllocationError', () => {
