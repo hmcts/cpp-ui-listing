@@ -284,6 +284,7 @@
       [hearingType]="hearing.type.description"
       [estimatedMinutes]="getHearingEstimate(hearing)"
       [hearingTime]="key"
+      [baseUrl]="baseUrl()"
       [weekCommencingSelected]="!isStandaloneApplication(hearing) ? weekCommencingSelected() : undefined"
       (onRestrictCase)="onRestrictCaseChanged($event.id, hearing.id, $event.restrictValue)"
       (onRestrictApplication)="onRestrictApplicationChanged($event.id, hearing.id, $event.restrictValue)"
