@@ -27,6 +27,8 @@ import { NgStyle, NgClass, AsyncPipe } from '@angular/common';
 import { ReportingRestrictionsComponent } from '../reporting-restrictions/reporting-restrictions.component';
 import { YouthFlagComponent } from '../youth-flag/youth-flag.component';
 import { HearingEstimateComponent } from '../hearing-estimate/hearing-estimate.component';
+import { GroupCaseSummaryComponent } from '../group-case-summary/group-case-summary.component';
+import { isGroupedCivilCase } from '../../../core/util';
 import { FormsModule } from '@angular/forms';
 import { CapitalizeFirstLetterPipe } from '../../pipes/capitalize-first-letter.pipe';
 import { ApplicantRespondentFullNamePipe } from '../../pipes/applicant-respondent-full-name.pipe';
@@ -46,6 +48,7 @@ import { ApplicantRespondentFullNamePipe } from '../../pipes/applicant-responden
     ReportingRestrictionsComponent,
     YouthFlagComponent,
     HearingEstimateComponent,
+    GroupCaseSummaryComponent,
     PdkBorderColorDirective,
     PdkDividerComponent,
     NgStyle,
@@ -69,6 +72,7 @@ export class CourtRestrictionsComponent {
   readonly isCase = input<boolean>(undefined);
   readonly isApplication = input<boolean>(undefined);
   readonly hearingTime = input<string>(undefined);
+  readonly baseUrl = input<string>(undefined);
   readonly weekCommencingSelected = input<boolean>(undefined);
   readonly restrictPartyChanged = output<CourtRestriction>();
   readonly onRestrictCase = output<{
@@ -81,6 +85,7 @@ export class CourtRestrictionsComponent {
   }>();
 
   readonly restrictionEventType = CourtRestrictionEventType;
+  protected readonly isGroupedCivilCase = isGroupedCivilCase;
 
   firstDefendant(indexListedCase: number) {
     return this.sortCaseDefendants(this.hearing().listedCases[indexListedCase])[0];

@@ -35,7 +35,14 @@
               class="flex-column break-word"
               [class.dotted-border-bottom]="hasDottedBorder(hearing().listedCases.length, i)"
             >
-              @if (!hearing().totalCases || hearing().totalCases === 1) {
+              @if (isGroupedCivilCase(case) && hearing().numberOfGroupCases) {
+                <group-case-summary
+                  [groupCaseCount]="hearing().numberOfGroupCases"
+                  [baseUrl]="baseUrl()"
+                  [caseId]="case.id"
+                  [caseUrn]="case.caseIdentifier.caseReference"
+                ></group-case-summary>
+              } @else if (!hearing().totalCases || hearing().totalCases === 1) {
                 <span data-test-id="firstDefendantName">{{
                   getDefendantName(firstDefendant(i))
                 }}</span>
@@ -163,7 +170,14 @@
                 </div>
               </div>
               <div data-test-id="defendantName" class="flex-column break-word">
-                @if (!hearing().totalCases || hearing().totalCases === 1) {
+                @if (isGroupedCivilCase(case) && hearing().numberOfGroupCases) {
+                  <group-case-summary
+                    [groupCaseCount]="hearing().numberOfGroupCases"
+                    [baseUrl]="baseUrl()"
+                    [caseId]="case.id"
+                    [caseUrn]="case.caseIdentifier.caseReference"
+                  ></group-case-summary>
+                } @else if (!hearing().totalCases || hearing().totalCases === 1) {
                   {{ getDefendantName(defendant) }}
                   <div>
                     <div pdk-typography="caption-medium">
