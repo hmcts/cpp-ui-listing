@@ -8,7 +8,7 @@ import {
   JudiciaryTypeGroup,
   OrganisationUnit
 } from '@cpp/reference-data';
-import { isCrownCourt, isMagistratesCourt } from '@cpp/scheduling';
+import { isCrownCourt, isMagistratesCourt, HearingSlotJudiciary } from '@cpp/scheduling';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Action, Store } from '@ngrx/store';
 import { last } from 'lodash-es';
@@ -21,7 +21,6 @@ import {
   AppState,
   getReferenceDataHearingTypes,
   getScheduledHearingForAllocation,
-  HearingSlotJudiciary,
   JudicialRole,
   JudiciaryGroupMapType,
   ListingService

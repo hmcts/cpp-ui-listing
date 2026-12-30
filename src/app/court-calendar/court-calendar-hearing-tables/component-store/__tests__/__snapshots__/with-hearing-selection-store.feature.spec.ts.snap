@@ -8,13 +8,11 @@ exports[`withHearingSelectionStore snapshot testing should match state snapshot 
     "duration": 120,
     "hearingDateTime": "2024-01-01T10:00:00",
     "hearingId": "1",
-    "judiciary": [],
   },
   {
     "duration": 240,
     "hearingDateTime": "2024-01-01T14:00:00",
     "hearingId": "2",
-    "judiciary": [],
   },
 ]
 `;

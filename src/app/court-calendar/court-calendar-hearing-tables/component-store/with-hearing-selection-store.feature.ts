@@ -1,11 +1,9 @@
 import { patchState, signalStoreFeature, withMethods, withState } from '@ngrx/signals';
-import { ExtendedJudicialRole } from '../../../core';
 
 export interface SelectedHearingState {
   hearingId: string;
   hearingDateTime: string;
   duration?: number;
-  judiciary?: ExtendedJudicialRole[];
 }
 
 interface HearingSelectionState {

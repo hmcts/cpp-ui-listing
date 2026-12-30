@@ -12,6 +12,10 @@ import {
 } from '../model';
 import { getHearingsViewModel, normaliseCourtCalendarVariant } from './view-model-getters';
 import { judiciaryIsEqual } from './court-calendar-hearings-helper';
+import {
+  mapSlotJudiciariesToJudicialRoles,
+  buildJudiciaryCalendarForSession
+} from './session-judiciary';
 import { generateId } from '@cpp/pdk';
 import { HearingSlot } from '@cpp/scheduling';
 interface InitialiseData {
@@ -55,6 +59,23 @@ export const getCourtCalendarManager = <
     return seed;
   }
 
+  function groupHearingsByJudiciary(hearings: HearingRowVM[]): CourtRoomJudicialCalendar[] {
+    return hearings.reduce((judicialCalendars, hearing) => {
+      const existingCalendar = judicialCalendars.find(({ judiciary }) =>
+        judiciaryIsEqual(hearing.judiciary, judiciary)
+      );
+      if (existingCalendar) {
+        mapToHearingTimeCalendar(hearing, existingCalendar.hearingTimeCalendar);
+      } else {
+        judicialCalendars.push({
+          judiciary: hearing.judiciary,
+          hearingTimeCalendar: mapToHearingTimeCalendar(hearing)
+        });
+      }
+      return judicialCalendars;
+    }, [] as CourtRoomJudicialCalendar[]);
+  }
+
   return {
     initialise: function ({
       date,
@@ -88,26 +109,7 @@ export const getCourtCalendarManager = <
     upsertJudicialCalendar: function (this: CourtCalendarManager<T>) {
       courtCalendarVariant = {
         ...courtCalendarVariant,
-        judiciaryCalendar: (this.hearingViewModels ?? []).reduce(
-          (judicialCalendars, courtRoomHearing) => {
-            const existingJudicialCalendar = judicialCalendars.find(({ judiciary }) =>
-              judiciaryIsEqual(courtRoomHearing.judiciary, judiciary)
-            );
-            if (!!existingJudicialCalendar) {
-              existingJudicialCalendar.hearingTimeCalendar = mapToHearingTimeCalendar(
-                courtRoomHearing,
-                existingJudicialCalendar.hearingTimeCalendar
-              );
-            } else {
-              judicialCalendars.push({
-                judiciary: courtRoomHearing.judiciary,
-                hearingTimeCalendar: mapToHearingTimeCalendar(courtRoomHearing)
-              });
-            }
-            return judicialCalendars;
-          },
-          [] as CourtRoomJudicialCalendar[]
-        )
+        judiciaryCalendar: groupHearingsByJudiciary(this.hearingViewModels ?? [])
       };
       return this;
     },
@@ -152,23 +154,6 @@ export const getCourtCalendarManager = <
           const slotHearings = (this.hearingViewModels ?? []).filter(
             ({ details }) => details.hearingDays[0].courtScheduleId === slot.courtScheduleId
           );
-          const judiciaryCalendar = slotHearings.reduce((judicialCalendars, hearing) => {
-            const existing = judicialCalendars.find(({ judiciary }) =>
-              judiciaryIsEqual(hearing.judiciary, judiciary)
-            );
-            if (existing) {
-              existing.hearingTimeCalendar = mapToHearingTimeCalendar(
-                hearing,
-                existing.hearingTimeCalendar
-              );
-            } else {
-              judicialCalendars.push({
-                judiciary: hearing.judiciary,
-                hearingTimeCalendar: mapToHearingTimeCalendar(hearing)
-              });
-            }
-            return judicialCalendars;
-          }, [] as CourtRoomJudicialCalendar[]);
 
           return {
             slot: {
@@ -179,7 +164,10 @@ export const getCourtCalendarManager = <
                 type: slot.courtSession
               }
             },
-            judiciaryCalendar
+            judiciaryCalendar: buildJudiciaryCalendarForSession(
+              mapSlotJudiciariesToJudicialRoles(slot.judiciaries),
+              groupHearingsByJudiciary(slotHearings)
+            )
           };
         })
       }));

@@ -342,7 +342,6 @@ export class AllocateHearingsContainer implements OnDestroy {
             roomId,
             startDate,
             selectedHearingDataFromState.hearingDateTime,
-            selectedHearingDataFromState.judiciary,
             courtScheduleId,
             session
           );

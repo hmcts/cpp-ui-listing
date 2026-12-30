@@ -78,6 +78,7 @@ export interface AllocatedWidgetCourtroomCalendarVm extends BaseHearingSection {
 
 export interface CourtRoomJudicialCalendar {
   judiciary: ExtendedJudicialRole[];
+  appliesTo?: 'session' | 'hearings';
   hearingTimeCalendar: CourtRoomHearingTimeCalendar[];
 }
 

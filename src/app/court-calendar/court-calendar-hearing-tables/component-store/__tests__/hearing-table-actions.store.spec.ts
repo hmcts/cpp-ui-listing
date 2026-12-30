@@ -22,8 +22,7 @@ describe('HearingTableActionsStore', () => {
   ): SelectedHearingState => ({
     hearingId,
     hearingDateTime,
-    duration,
-    judiciary: []
+    duration
   });
 
   beforeEach(() => {

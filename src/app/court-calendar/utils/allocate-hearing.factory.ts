@@ -42,7 +42,6 @@ export class AllocateHearingFactory {
     courtRoomId: string,
     startDate: string,
     hearingDateTime: string,
-    judiciary: ExtendedJudicialRole[],
     courtScheduleId?: string,
     courtSession?: CourtSession
   ): HearingAllocationPayload {
@@ -65,7 +64,7 @@ export class AllocateHearingFactory {
       ),
       nonSittingDays: this.computeNonSittingDays(rest, startDate),
       hearingId: id,
-      judiciary: (judiciary ?? []).map(({ judicialMember, ...restJudiciary }) => restJudiciary),
+      judiciary: [],
       jurisdictionType: rest.jurisdictionType,
       hearingLanguage: rest.hearingLanguage,
       publicListNote: rest.publicListNote,

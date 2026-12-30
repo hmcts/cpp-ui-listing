@@ -86,10 +86,31 @@
 </ng-template>
 
 <!-- Judiciary Header -->
-<ng-template #judiciaryHeader let-judiciary="cellData" let-section="sectionData">
-  <h6 pdk-typography="heading-small" pdk-margin-bottom="0">
-    <judiciary-header-cell [judiciary]="judiciary"></judiciary-header-cell>
-  </h6>
+<ng-template #judiciaryHeader let-judiciary="cellData" let-calendar="levelData">
+  <div class="flex-display flex-align-baseline">
+    <h6 pdk-typography="heading-small" pdk-margin-bottom="0">
+      <judiciary-header-cell [judiciary]="judiciary"></judiciary-header-cell>
+    </h6>
+    @if (calendar | judiciaryTagLabel; as tagLabel) {
+      <pdk-tag
+        condensed
+        pdk-margin-left="3"
+        [color]="calendar.appliesTo === 'session' ? 'blue' : 'yellow'"
+        data-test-id="judiciary-tag"
+      >
+        {{ tagLabel }}
+      </pdk-tag>
+    }
+  </div>
+  @if (
+    calendar.appliesTo === 'session' &&
+    judiciary.length > 0 &&
+    calendar.hearingTimeCalendar.length === 0
+  ) {
+    <p pdk-typography="body" pdk-margin-bottom="0" data-test-id="no-hearings-for-judiciary">
+      No hearings assigned to this judiciary
+    </p>
+  }
 </ng-template>
 
 <!-- Time -->
