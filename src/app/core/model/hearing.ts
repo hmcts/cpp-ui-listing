@@ -4,7 +4,7 @@ import { CourtApplication } from './court-application';
 import { TypeOfListOptions } from '../../unscheduled-listings/unscheduled-listings.interfaces';
 import { JudicialMember, JudiciaryTypeGroup } from '@cpp/reference-data';
 import { DateRange } from '../../shared/components/date-range/date-range';
-import { HearingSlotAllocation, ListingNote } from '@cpp/scheduling';
+import { HearingSlotAllocation, HearingSlotJudiciary, ListingNote } from '@cpp/scheduling';
 
 export enum JudiciaryAssignmentSource {
   MANUAL = 'MANUAL',
@@ -126,13 +126,8 @@ export interface HearingSchedule {
   hearingSlotAllocations: HearingSlotAllocation[];
 }
 
-export interface HearingSlotJudiciary {
-  judiciaryId: string;
-  courtScheduleId: string;
-  courtListingProfileId: string;
-  judiciaryType: string;
-  deputy: boolean;
-  benchChairman: boolean;
+export interface ExtendedHearingSlotJudiciary extends HearingSlotJudiciary {
+  judicialMember?: JudicialMember;
 }
 
 export interface Type {

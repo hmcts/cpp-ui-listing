@@ -71,8 +71,7 @@ describe('BusinessSessionHeaderCellComponent', () => {
 
   const createMockSelectedHearing = (id: string, dateTime: string): SelectedHearingState => ({
     hearingId: id,
-    hearingDateTime: dateTime,
-    judiciary: []
+    hearingDateTime: dateTime
   });
 
   describe('Component Initialization', () => {

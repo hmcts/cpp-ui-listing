@@ -16,8 +16,7 @@ describe('withHearingSelectionStore', () => {
   ): SelectedHearingState => ({
     hearingId,
     hearingDateTime,
-    duration,
-    judiciary: []
+    duration
   });
 
   beforeEach(() => {

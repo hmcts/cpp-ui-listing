@@ -35,8 +35,7 @@ describe('DisplayBusinessTypeAllocatePipe', () => {
 
   const createMockSelectedHearing = (id: string, dateTime: string): SelectedHearingState => ({
     hearingId: id,
-    hearingDateTime: dateTime,
-    judiciary: []
+    hearingDateTime: dateTime
   });
 
   const createMockSlot = (

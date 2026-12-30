@@ -7,7 +7,7 @@ import {
   input,
   output
 } from '@angular/core';
-import { PdkCore, PdkGrid, ValidationError, PdkAlertComponent } from '@cpp/pdk';
+import { PdkCore, PdkGrid, ValidationError, PdkAlertComponent, PdkTagComponent } from '@cpp/pdk';
 import { AppConfigService } from '../../../../config';
 import { CaseNote } from '../../../../allocate-hearing/allocate-hearing.interfaces';
 import {
@@ -41,6 +41,7 @@ import { AllocatedHearingsWidgetFilterComponent } from '../allocated-hearings-wi
 import { RotaBusinessType, RotaBusinessTypeCode } from '@cpp/reference-data';
 import { AllocatedCrownWidgetActionsCellComponent } from '../../renderers/cell-renderers/allocated-crown-widget-actions-cell.component';
 import { BusinessTypeTotalHearingsSummaryPipe } from '../../../pipes/business-type-total-hearings-summary.pipe';
+import { JudiciaryTagLabelPipe } from '../../../pipes/judiciary-tag-label.pipe';
 import { NoSessionSlotAvaliablePipe } from '../../../pipes/no-session-slot-avaliable.pipe';
 import { CourtSession } from '@cpp/scheduling';
 import { NgPlural, NgPluralCase } from '@angular/common';
@@ -63,10 +64,12 @@ import { Hearing, JurisdictionType } from '../../../../core';
     ViewHearingRowDetailsComponent,
     AllocatedCrownWidgetActionsCellComponent,
     BusinessTypeTotalHearingsSummaryPipe,
+    JudiciaryTagLabelPipe,
     NoSessionSlotAvaliablePipe,
     PdkGrid,
     PdkCore,
     PdkAlertComponent,
+    PdkTagComponent,
     NgPlural,
     NgPluralCase
   ],
