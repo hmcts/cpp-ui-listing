@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Store } from '@ngrx/store';
 import { cloneDeep } from 'lodash-es';
 import { of } from 'rxjs';
@@ -17,6 +18,7 @@ import { CourtRestrictionsComponent } from './court-restrictions.component';
       [estimatedMinutes]="estimatedMinutes"
       [hearingTime]="hearingTime"
       [isCase]="isCase"
+      [baseUrl]="'http://localhost'"
     >
     </court-restrictions>
   `,
@@ -76,6 +78,38 @@ describe('CourtRestrictionsComponent', () => {
       hostComponent.hearing.totalCases = 1000;
       fixture.detectChanges();
       expect(fixture).toMatchSnapshot();
+    });
+
+    describe.each([
+      ['collapsed', false],
+      ['expanded', true]
+    ])('grouped civil case when %s', (_, expanded) => {
+      const renderHearing = (numberOfGroupCases?: number) => {
+        select.and.callFake(() => of(expanded));
+        const hearing = cloneDeep(validHearingMock1);
+        hearing.listedCases = [{ ...hearing.listedCases[0], isCivil: true, isGroupMaster: true }];
+        hearing.numberOfGroupCases = numberOfGroupCases;
+        hostComponent.hearing = hearing;
+        fixture.detectChanges();
+      };
+
+      it('should display the group case summary', () => {
+        renderHearing(25);
+        const summary = fixture.debugElement.query(By.css('group-case-summary'));
+        const { id, caseIdentifier } = hostComponent.hearing.listedCases[0];
+
+        expect(summary.nativeElement.textContent).toContain('25 DEFENDANTS');
+        expect(summary.nativeElement.textContent).toContain('25 CASES');
+        expect(summary.nativeElement.textContent).toContain(caseIdentifier.caseReference);
+        expect(summary.query(By.css('a')).nativeElement.getAttribute('href')).toBe(
+          `http://localhost/prosecution-casefile/case-at-a-glance/${id}`
+        );
+      });
+
+      it('should not display the group case summary without a group case count', () => {
+        renderHearing();
+        expect(fixture.debugElement.query(By.css('group-case-summary'))).toBeNull();
+      });
     });
 
     it('sould display shadow listed labels on case and offence level', () => {

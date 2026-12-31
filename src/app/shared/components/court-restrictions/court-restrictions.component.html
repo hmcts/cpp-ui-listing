@@ -1,12 +1,18 @@
 <td pdk-table-cell colSpan="100%">
+  @let currentHearing = hearing();
   @if (isCase()) {
-    @for (case of hearing().listedCases; track case.id; let firstCase = $first; let i = $index) {
+    @for (
+      case of currentHearing.listedCases;
+      track case.id;
+      let firstCase = $first;
+      let i = $index
+    ) {
       <div data-test-id="hearingListItem" class="hearing-row">
-        @if ((getExpandStatus(hearing().id) | async) === false) {
+        @if ((getExpandStatus(currentHearing.id) | async) === false) {
           <div class="flex-row">
             <div class="flex-column">
               @if (firstCase) {
-                <details pdk-details (click)="toggleRestrict(hearing().id)">
+                <details pdk-details (click)="toggleRestrict(currentHearing.id)">
                   <summary>Restrict details</summary>
                 </details>
               }
@@ -15,7 +21,7 @@
               <div
                 data-test-id="hearingStartTime"
                 [pdk-visually-hidden]="
-                  weekCommencingSelected() || (!hearing().allocated && i !== 0)
+                  weekCommencingSelected() || (!currentHearing.allocated && i !== 0)
                 "
               >
                 <div>{{ hearingTime() }}</div>
@@ -31,20 +37,27 @@
               </div>
             </div>
             <div
-              id="defendant_{{ hearing().id }}_{{ case.caseIdentifier.caseReference }}_{{ i }}"
+              id="defendant_{{ currentHearing.id }}_{{ case.caseIdentifier.caseReference }}_{{ i }}"
               class="flex-column break-word"
-              [class.dotted-border-bottom]="hasDottedBorder(hearing().listedCases.length, i)"
+              [class.dotted-border-bottom]="hasDottedBorder(currentHearing.listedCases.length, i)"
             >
-              @if (!hearing().totalCases || hearing().totalCases === 1) {
+              @if (isGroupedCivilCase(case) && currentHearing.numberOfGroupCases) {
+                <group-case-summary
+                  [groupCaseCount]="currentHearing.numberOfGroupCases"
+                  [baseUrl]="baseUrl()"
+                  [caseId]="case.id"
+                  [caseUrn]="case.caseIdentifier.caseReference"
+                ></group-case-summary>
+              } @else if (!currentHearing.totalCases || currentHearing.totalCases === 1) {
                 <span data-test-id="firstDefendantName">{{
                   getDefendantName(firstDefendant(i))
                 }}</span>
                 @if (
-                  plusOtherDefendants(hearing(), i) &&
-                  (getExpandStatus(hearing().id) | async) === false
+                  plusOtherDefendants(currentHearing, i) &&
+                  (getExpandStatus(currentHearing.id) | async) === false
                 ) {
                   <div>
-                    {{ plusOtherDefendants(hearing(), i) }}
+                    {{ plusOtherDefendants(currentHearing, i) }}
                   </div>
                 }
                 <div pdk-typography="caption-medium">
@@ -63,9 +76,9 @@
             </div>
             <div
               class="flex-column"
-              [class.dotted-border-bottom]="hasDottedBorder(hearing().listedCases.length, i)"
+              [class.dotted-border-bottom]="hasDottedBorder(currentHearing.listedCases.length, i)"
             >
-              @if (showEstimateTime(hearing(), i)) {
+              @if (showEstimateTime(currentHearing, i)) {
                 <hearing-estimate [estimate]="estimatedMinutes().toString()"></hearing-estimate>
               } @else {
                 -
@@ -74,8 +87,10 @@
             @if (hearingType()) {
               <div
                 class="flex-column"
-                [pdk-border-colour]="hasDottedBorder(hearing().listedCases.length, i) && 'mid-grey'"
-                [class.dotted-border-bottom]="hasDottedBorder(hearing().listedCases.length, i)"
+                [pdk-border-colour]="
+                  hasDottedBorder(currentHearing.listedCases.length, i) && 'mid-grey'
+                "
+                [class.dotted-border-bottom]="hasDottedBorder(currentHearing.listedCases.length, i)"
               >
                 <span>
                   {{ hearingType() | capitalizeFirstLetter }}
@@ -84,8 +99,10 @@
             }
             <div
               class="flex-column"
-              [pdk-border-colour]="hasDottedBorder(hearing().listedCases.length, i) && 'mid-grey'"
-              [class.dotted-border-bottom]="hasDottedBorder(hearing().listedCases.length, i)"
+              [pdk-border-colour]="
+                hasDottedBorder(currentHearing.listedCases.length, i) && 'mid-grey'
+              "
+              [class.dotted-border-bottom]="hasDottedBorder(currentHearing.listedCases.length, i)"
             >
               @for (
                 offence of firstDefendant(i)?.offences;
@@ -113,7 +130,7 @@
           </div>
         }
         <!----now expanded --------------->
-        @if (getExpandStatus(hearing().id) | async) {
+        @if (getExpandStatus(currentHearing.id) | async) {
           @for (
             defendant of sortCaseDefendants(case);
             track defendant.id;
@@ -121,7 +138,7 @@
             let indexDefendant = $index
           ) {
             <pdk-divider
-              [class.dotted-divider]="hearing().listedCases.length > 1"
+              [class.dotted-divider]="currentHearing.listedCases.length > 1"
               [ngStyle]="{
                 display: firstCase && isFirstDefendant ? 'none' : 'block',
                 'margin-left': !isFirstDefendant && '215px'
@@ -132,7 +149,7 @@
             <div class="flex-row" pdk-margin-bottom="4">
               <div class="flex-column">
                 @if (firstCase && isFirstDefendant) {
-                  <details open pdk-details (click)="toggleRestrict(hearing().id)">
+                  <details open pdk-details (click)="toggleRestrict(currentHearing.id)">
                     <summary>Restrict details</summary>
                   </details>
                 }
@@ -145,7 +162,7 @@
                       firstCase &&
                       isFirstDefendant &&
                       !weekCommencingSelected() &&
-                      hearing().allocated &&
+                      currentHearing.allocated &&
                       i === 0
                     )
                   "
@@ -163,7 +180,14 @@
                 </div>
               </div>
               <div data-test-id="defendantName" class="flex-column break-word">
-                @if (!hearing().totalCases || hearing().totalCases === 1) {
+                @if (isGroupedCivilCase(case) && currentHearing.numberOfGroupCases) {
+                  <group-case-summary
+                    [groupCaseCount]="currentHearing.numberOfGroupCases"
+                    [baseUrl]="baseUrl()"
+                    [caseId]="case.id"
+                    [caseUrn]="case.caseIdentifier.caseReference"
+                  ></group-case-summary>
+                } @else if (!currentHearing.totalCases || currentHearing.totalCases === 1) {
                   {{ getDefendantName(defendant) }}
                   <div>
                     <div pdk-typography="caption-medium">
@@ -184,7 +208,7 @@
                 }
               </div>
               <div class="flex-column">
-                @if (showEstimateTime(hearing(), i)) {
+                @if (showEstimateTime(currentHearing, i)) {
                   <hearing-estimate [estimate]="estimatedMinutes().toString()"></hearing-estimate>
                 } @else {
                   -
@@ -227,10 +251,14 @@
               <div
                 class="flex-column"
                 [class.hide-case]="
-                  hearing().listedCases.length > 1 && sortCaseDefendants(case).length > 1 && i !== 0
+                  currentHearing.listedCases.length > 1 &&
+                  sortCaseDefendants(case).length > 1 &&
+                  i !== 0
                 "
                 [class.m-t-10]="
-                  hearing().listedCases.length > 1 && sortCaseDefendants(case).length > 1 && i === 0
+                  currentHearing.listedCases.length > 1 &&
+                  sortCaseDefendants(case).length > 1 &&
+                  i === 0
                 "
               >
                 @if (isFirstDefendant && indexDefendant === 0) {
@@ -303,7 +331,7 @@
   } @else {
     @if (isApplication()) {
       @for (
-        application of hearing().courtApplications;
+        application of currentHearing.courtApplications;
         track application.id;
         let firstApplication = $first
       ) {
